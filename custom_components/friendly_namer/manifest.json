@@ -1,0 +1,13 @@
+{
+  "domain": "friendly_namer",
+  "name": "Friendly Namer",
+  "codeowners": ["@Adrien40"],
+  "config_flow": true,
+  "dependencies": ["http", "websocket_api"],
+  "documentation": "https://github.com/Adrien40/ha-friendly-namer",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/Adrien40/ha-friendly-namer/issues",
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

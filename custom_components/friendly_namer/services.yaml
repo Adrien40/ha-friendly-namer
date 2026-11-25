@@ -1,0 +1,63 @@
+preview:
+  fields:
+    profile:
+      required: false
+      example: "all"
+      selector:
+        select:
+          translation_key: profile
+          options:
+            - "all"
+            - "lixee_zlinky_tic"
+            - "solaredge_modbus"
+            - "zigbee2mqtt_generic"
+            - "custom_rules"
+    disable_unused:
+      required: false
+      example: false
+      selector:
+        boolean:
+
+apply:
+  fields:
+    entity_ids:
+      required: false
+      example:
+        - "sensor.zlinky_tic_east"
+        - "sensor.zlinky_tic_sinsts"
+      selector:
+        entity:
+          multiple: true
+    overrides:
+      required: false
+      example:
+        sensor.zlinky_tic_east: "Index soutiré principal (EAST)"
+      selector:
+        object:
+    profile:
+      required: false
+      example: "all"
+      selector:
+        select:
+          translation_key: profile
+          options:
+            - "all"
+            - "lixee_zlinky_tic"
+            - "solaredge_modbus"
+            - "zigbee2mqtt_generic"
+            - "custom_rules"
+    disable_unused:
+      required: false
+      example: false
+      selector:
+        boolean:
+
+restore:
+  fields:
+    entity_ids:
+      required: false
+      example:
+        - "sensor.zlinky_tic_east"
+      selector:
+        entity:
+          multiple: true

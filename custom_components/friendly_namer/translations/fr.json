@@ -1,0 +1,158 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configurer Friendly Namer",
+        "description": "Sélectionnez le profil de détection, le style de nommage et la langue utilisés pour prévisualiser et renommer vos entités sans jamais modifier leurs entity_id.",
+        "data": {
+          "profile": "Profil actif",
+          "naming_style": "Style de nommage",
+          "language": "Langue des libellés",
+          "disable_unused": "Proposer la désactivation des registres inutilisés",
+          "custom_rules": "Règles personnalisées (expressions régulières)"
+        },
+        "data_description": {
+          "profile": "Choisissez un profil matériel spécialisé ou combinez tous les profils par ordre de priorité.",
+          "naming_style": "Format appliqué aux noms conviviaux générés.",
+          "language": "Langue utilisée pour générer les noms conviviaux des entités.",
+          "disable_unused": "Marque les registres inutilisés (par exemple les index tarifaires inactifs en contrat Base monophasé) pour désactivation lors de l'application.",
+          "custom_rules": "Une règle par ligne au format 'motif_regex => remplacement'. Les lignes commençant par '#' sont ignorées."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurer Friendly Namer",
+        "description": "Modifiez le profil actif, le style de nommage, la langue des libellés et vos règles d'expressions régulières personnalisées.",
+        "data": {
+          "profile": "Profil actif",
+          "naming_style": "Style de nommage",
+          "language": "Langue des libellés",
+          "disable_unused": "Proposer la désactivation des registres inutilisés",
+          "custom_rules": "Règles personnalisées (expressions régulières)"
+        },
+        "data_description": {
+          "profile": "Choisissez un profil matériel spécialisé ou combinez tous les profils par ordre de priorité.",
+          "naming_style": "Format appliqué aux noms conviviaux générés.",
+          "language": "Langue utilisée pour générer les noms conviviaux des entités.",
+          "disable_unused": "Marque les registres inutilisés (par exemple les index tarifaires inactifs en contrat Base monophasé) pour désactivation lors de l'application.",
+          "custom_rules": "Une règle par ligne au format 'motif_regex => remplacement'. Les lignes commençant par '#' sont ignorées."
+        }
+      }
+    },
+    "error": {
+      "invalid_regex": "Syntaxe ou expression régulière invalide. Utilisez le format 'motif => remplacement' sur chaque ligne active."
+    },
+    "abort": {
+      "already_configured": "Friendly Namer est déjà configuré.",
+      "reconfigure_successful": "La configuration de Friendly Namer a été mise à jour.",
+      "single_instance_allowed": "Friendly Namer est déjà configuré (une seule instance est nécessaire)."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options de Friendly Namer",
+        "description": "Ajustez à chaud vos préférences de nommage et vos règles personnalisées. Les sauvegardes existantes sont intégralement conservées.",
+        "data": {
+          "profile": "Profil actif",
+          "naming_style": "Style de nommage",
+          "language": "Langue des libellés",
+          "disable_unused": "Proposer la désactivation des registres inutilisés",
+          "custom_rules": "Règles personnalisées (expressions régulières)"
+        },
+        "data_description": {
+          "profile": "Choisissez un profil matériel spécialisé ou combinez tous les profils par ordre de priorité.",
+          "naming_style": "Format appliqué aux noms conviviaux générés.",
+          "language": "Langue utilisée pour générer les noms conviviaux des entités.",
+          "disable_unused": "Marque les registres inutilisés (par exemple les index tarifaires inactifs en contrat Base monophasé) pour désactivation lors de l'application.",
+          "custom_rules": "Une règle par ligne au format 'motif_regex => remplacement'. Les lignes commençant par '#' sont ignorées."
+        }
+      }
+    },
+    "error": {
+      "invalid_regex": "Syntaxe ou expression régulière invalide. Utilisez le format 'motif => remplacement' sur chaque ligne active."
+    }
+  },
+  "selector": {
+    "profile": {
+      "options": {
+        "all": "Tous les profils actifs (recommandé)",
+        "lixee_zlinky_tic": "LiXee ZLinky_TIC (Télé-information Enedis)",
+        "solaredge_modbus": "SolarEdge Modbus Multi",
+        "zigbee2mqtt_generic": "Zigbee2MQTT / ZHA multi-canaux",
+        "custom_rules": "Règles regex personnalisées uniquement"
+      }
+    },
+    "naming_style": {
+      "options": {
+        "descriptive_with_code": "Descriptif avec code registre — Index soutiré total (EAST)",
+        "human_only": "Libellé humain seul — Index soutiré total",
+        "compact_with_code": "Compact avec code registre — Soutirage total (EAST)"
+      }
+    },
+    "language": {
+      "options": {
+        "fr": "Français",
+        "en": "Anglais (English)"
+      }
+    }
+  },
+  "services": {
+    "preview": {
+      "name": "Prévisualiser les noms conviviaux",
+      "description": "Génère une prévisualisation non destructive des changements proposés et du nombre de sauvegardes actives.",
+      "fields": {
+        "profile": {
+          "name": "Profil",
+          "description": "Surcharge optionnelle du profil à utiliser pour cette prévisualisation."
+        },
+        "disable_unused": {
+          "name": "Désactiver les registres inutilisés",
+          "description": "Indique si les registres inutilisés doivent être marqués à désactiver dans la prévisualisation."
+        }
+      }
+    },
+    "apply": {
+      "name": "Appliquer les noms conviviaux",
+      "description": "Met à jour les noms conviviaux dans le registre des entités après sauvegarde idempotente de l'état d'origine.",
+      "fields": {
+        "entity_ids": {
+          "name": "Identifiants d'entités",
+          "description": "Liste optionnelle des entity_id ciblés. Si omis, toutes les entités détectées sont mises à jour."
+        },
+        "overrides": {
+          "name": "Surcharges manuelles",
+          "description": "Dictionnaire optionnel associant un entity_id à un nom convivial personnalisé."
+        },
+        "profile": {
+          "name": "Profil",
+          "description": "Surcharge optionnelle du profil utilisé pour calculer les propositions."
+        },
+        "disable_unused": {
+          "name": "Désactiver les registres inutilisés",
+          "description": "Désactive proprement les registres marqués comme inutilisés par le profil."
+        }
+      }
+    },
+    "restore": {
+      "name": "Restaurer les noms d'origine",
+      "description": "Rétablit chaque entité sauvegardée dans son état exact d'origine (nom convivial et état d'activation).",
+      "fields": {
+        "entity_ids": {
+          "name": "Identifiants d'entités",
+          "description": "Liste optionnelle des entity_id à restaurer. Si omis, toutes les sauvegardes sont restaurées."
+        }
+      }
+    }
+  },
+  "issues": {
+    "orphaned_backups": {
+      "title": "Sauvegardes pointant vers des entités supprimées ({count})",
+      "description": "Friendly Namer conserve une sauvegarde pour {count} entité(s) qui ne figurent plus dans le registre Home Assistant : {entities}. Si ces appareils ont été définitivement retirés, supprimez puis ré-ajoutez Friendly Namer après restauration des autres entités, ou recréez les entités manquantes pour restaurer leurs noms d'origine."
+    }
+  },
+  "exceptions": {
+    "entity_not_found": {
+      "message": "L'entité '{entity_id}' est introuvable dans le registre des entités Home Assistant."
+    }
+  }
+}

@@ -1,0 +1,158 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configure Friendly Namer",
+        "description": "Select the default matching profile, naming style, and language used to preview and rename entities safely without altering entity IDs.",
+        "data": {
+          "profile": "Active profile",
+          "naming_style": "Naming style",
+          "language": "Naming language",
+          "disable_unused": "Propose disabling unused registers",
+          "custom_rules": "Custom regex rules"
+        },
+        "data_description": {
+          "profile": "Choose a specific hardware profile or combine all profiles by priority.",
+          "naming_style": "Format applied to generated friendly names.",
+          "language": "Language used for generated entity friendly names.",
+          "disable_unused": "Marks unused registers (such as inactive tariff indexes on a single-phase Base contract) for clean disabling when applying.",
+          "custom_rules": "One rule per line using 'regex_pattern => replacement'. Lines starting with '#' are ignored."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Friendly Namer",
+        "description": "Update the default matching profile, naming style, language, and custom regular expression rules.",
+        "data": {
+          "profile": "Active profile",
+          "naming_style": "Naming style",
+          "language": "Naming language",
+          "disable_unused": "Propose disabling unused registers",
+          "custom_rules": "Custom regex rules"
+        },
+        "data_description": {
+          "profile": "Choose a specific hardware profile or combine all profiles by priority.",
+          "naming_style": "Format applied to generated friendly names.",
+          "language": "Language used for generated entity friendly names.",
+          "disable_unused": "Marks unused registers (such as inactive tariff indexes on a single-phase Base contract) for clean disabling when applying.",
+          "custom_rules": "One rule per line using 'regex_pattern => replacement'. Lines starting with '#' are ignored."
+        }
+      }
+    },
+    "error": {
+      "invalid_regex": "Invalid custom rule syntax or regular expression. Use 'pattern => replacement' on each non-empty line."
+    },
+    "abort": {
+      "already_configured": "Friendly Namer is already configured.",
+      "reconfigure_successful": "Friendly Namer configuration has been updated.",
+      "single_instance_allowed": "Friendly Namer is already configured and only a single instance is needed."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Friendly Namer options",
+        "description": "Adjust naming preferences and custom regular expression rules on the fly. Existing backups remain intact.",
+        "data": {
+          "profile": "Active profile",
+          "naming_style": "Naming style",
+          "language": "Naming language",
+          "disable_unused": "Propose disabling unused registers",
+          "custom_rules": "Custom regex rules"
+        },
+        "data_description": {
+          "profile": "Choose a specific hardware profile or combine all profiles by priority.",
+          "naming_style": "Format applied to generated friendly names.",
+          "language": "Language used for generated entity friendly names.",
+          "disable_unused": "Marks unused registers (such as inactive tariff indexes on a single-phase Base contract) for clean disabling when applying.",
+          "custom_rules": "One rule per line using 'regex_pattern => replacement'. Lines starting with '#' are ignored."
+        }
+      }
+    },
+    "error": {
+      "invalid_regex": "Invalid custom rule syntax or regular expression. Use 'pattern => replacement' on each non-empty line."
+    }
+  },
+  "selector": {
+    "profile": {
+      "options": {
+        "all": "All active profiles (recommended)",
+        "lixee_zlinky_tic": "LiXee ZLinky_TIC (Enedis TIC)",
+        "solaredge_modbus": "SolarEdge Modbus Multi",
+        "zigbee2mqtt_generic": "Zigbee2MQTT / ZHA multi-channel",
+        "custom_rules": "Custom regex rules only"
+      }
+    },
+    "naming_style": {
+      "options": {
+        "descriptive_with_code": "Descriptive with register code — Total imported energy (EAST)",
+        "human_only": "Human-readable only — Total imported energy",
+        "compact_with_code": "Compact with register code — Total import (EAST)"
+      }
+    },
+    "language": {
+      "options": {
+        "fr": "French (Français)",
+        "en": "English"
+      }
+    }
+  },
+  "services": {
+    "preview": {
+      "name": "Preview friendly names",
+      "description": "Generate a non-destructive preview of proposed friendly-name updates and active backup counts.",
+      "fields": {
+        "profile": {
+          "name": "Profile",
+          "description": "Optional profile override for this preview call."
+        },
+        "disable_unused": {
+          "name": "Disable unused registers",
+          "description": "Whether unused registers should be marked for disabling in this preview."
+        }
+      }
+    },
+    "apply": {
+      "name": "Apply friendly names",
+      "description": "Update friendly names in the Entity Registry after storing an idempotent backup of original values.",
+      "fields": {
+        "entity_ids": {
+          "name": "Entity IDs",
+          "description": "Optional list of target entity IDs. When omitted, all matched entities are updated."
+        },
+        "overrides": {
+          "name": "Manual overrides",
+          "description": "Optional mapping of entity_id to custom friendly name overriding the profile proposal."
+        },
+        "profile": {
+          "name": "Profile",
+          "description": "Optional profile override used when computing proposals."
+        },
+        "disable_unused": {
+          "name": "Disable unused registers",
+          "description": "Optionally disable unused registers identified by the profile."
+        }
+      }
+    },
+    "restore": {
+      "name": "Restore original names",
+      "description": "Restore backed-up entities to their exact original friendly name and disabled state.",
+      "fields": {
+        "entity_ids": {
+          "name": "Entity IDs",
+          "description": "Optional list of entity IDs to restore. When omitted, all backed-up entities are restored."
+        }
+      }
+    }
+  },
+  "issues": {
+    "orphaned_backups": {
+      "title": "Backed-up entities no longer exist ({count})",
+      "description": "Friendly Namer holds backup records for {count} entity or entities that are no longer registered in Home Assistant: {entities}. If those devices were permanently removed, remove and re-add Friendly Namer once other backups are restored, or recreate the missing entities to restore their previous names."
+    }
+  },
+  "exceptions": {
+    "entity_not_found": {
+      "message": "Entity '{entity_id}' was not found in the Home Assistant Entity Registry."
+    }
+  }
+}

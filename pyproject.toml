@@ -1,0 +1,93 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ha-friendly-namer"
+version = "1.0.0"
+description = "Safe batch friendly-name manager and Lovelace preview card for Home Assistant entities."
+readme = "README.md"
+license = "GPL-3.0-or-later"
+requires-python = ">=3.12"
+authors = [
+  { name = "Adrien40" },
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Framework :: AsyncIO",
+  "Intended Audience :: End Users/Desktop",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Home Automation",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/Adrien40/ha-friendly-namer"
+Issues = "https://github.com/Adrien40/ha-friendly-namer/issues"
+
+[tool.setuptools.packages.find]
+include = ["custom_components*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["custom_components.friendly_namer"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+exclude_also = [
+  "if TYPE_CHECKING:",
+]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+namespace_packages = true
+explicit_package_bases = true
+warn_unreachable = true
+show_error_codes = true
+pretty = true
+
+[[tool.mypy.overrides]]
+module = [
+  "pytest_homeassistant_custom_component.*",
+  "pytest_socket.*",
+  "voluptuous.*",
+]
+ignore_missing_imports = true
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+  # Project-level GPL-3.0-or-later license is declared in LICENSE and pyproject.toml.
+  "CPY001",
+  # Mutually exclusive pydocstyle rules (prefer D211 no-blank-line-before-class and D212 multi-line-summary-first-line).
+  "D203",
+  "D213",
+  # Formatter-conflicting lint rules recommended to disable by Ruff documentation.
+  "COM812",
+  "ISC001",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = [
+  # Standard pytest assertions are idiomatic in test suites.
+  "S101",
+  # Explicit numeric assertions in test expectations improve readability.
+  "PLR2004",
+  # End-to-end integration lifecycle test functions exercise complete multi-step scenarios.
+  "PLR0915",
+]

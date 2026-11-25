@@ -1,0 +1,13 @@
+{
+  "services": {
+    "apply": {
+      "service": "mdi:rename-box"
+    },
+    "preview": {
+      "service": "mdi:magnify-scan"
+    },
+    "restore": {
+      "service": "mdi:backup-restore"
+    }
+  }
+}
