@@ -47,11 +47,13 @@ from custom_components.friendly_namer.profiles import (
     classify_tic_contract,
     compile_custom_rules,
     extract_object_id,
+    has_nonzero_numeric_state,
     is_solaredge_entity,
     is_zigbee_multichannel_entity,
     is_zlinky_entity,
     match_entity_proposal,
     match_register_suffix,
+    resolve_zlinky_register_key,
 )
 
 if TYPE_CHECKING:
@@ -111,6 +113,23 @@ def test_profile_helpers_prefix_and_custom_rule_validation() -> None:
     assert match_register_suffix("east", ("east",)) == "east"
     assert match_register_suffix("zlinky_smaxsn_1", ("smaxsn_1", "smaxsn")) == "smaxsn_1"
     assert match_register_suffix("zlinky_linkquality", ("east", "sinsts")) is None
+
+    # Z2M internal property aliases, short '_date', Linkquality, and original_name fallback
+    assert resolve_zlinky_register_key("zlinky_tic_current_summ_delivered") == "east"
+    assert resolve_zlinky_register_key("zlinky_tic_date") == "date"
+    assert resolve_zlinky_register_key("zlinky_tic_current_date") == "date"
+    assert resolve_zlinky_register_key("zlinky_tic_linkquality") == "linkquality"
+    assert resolve_zlinky_register_key("zlinky_custom_sensor", "CCASN-1") == "ccasn_1"
+    assert resolve_zlinky_register_key("zlinky_custom_sensor", "current_summ_received") == "eait"
+    assert resolve_zlinky_register_key("zlinky_custom_sensor", "Energy") is None
+    assert resolve_zlinky_register_key("zlinky_custom_sensor", None) is None
+
+    # Non-zero state detection helper
+    assert has_nonzero_numeric_state(None) is False
+    assert has_nonzero_numeric_state("unknown") is False
+    assert has_nonzero_numeric_state("0.00") is False
+    assert has_nonzero_numeric_state("nan") is False
+    assert has_nonzero_numeric_state("9985.98") is True
 
     # Static and {device} prefix handling
     assert apply_name_prefix("Tarif en cours", "", None) == "Tarif en cours"
@@ -193,11 +212,25 @@ async def test_all_profiles_matching_and_edge_cases(hass: HomeAssistant) -> None
         suggested_object_id="compteur_easf02",
         device_id=zlinky_dev.id,
     )
-    zl_unknown = entity_reg.async_get_or_create(
+    zl_lqi = entity_reg.async_get_or_create(
         "sensor",
         "mqtt",
         "zl_lqi",
         suggested_object_id="compteur_linkquality",
+        device_id=zlinky_dev.id,
+    )
+    zl_urms1 = entity_reg.async_get_or_create(
+        "sensor",
+        "mqtt",
+        "zl_urms1",
+        suggested_object_id="compteur_rms_voltage",
+        device_id=zlinky_dev.id,
+    )
+    zl_unknown = entity_reg.async_get_or_create(
+        "sensor",
+        "mqtt",
+        "zl_unknown_attr",
+        suggested_object_id="compteur_unrecognized_field",
         device_id=zlinky_dev.id,
     )
     fallback_linky = entity_reg.async_get_or_create(
@@ -211,7 +244,7 @@ async def test_all_profiles_matching_and_edge_cases(hass: HomeAssistant) -> None
     assert is_zlinky_entity(easf01, zlinky_dev) is True
     assert is_zlinky_entity(fallback_linky, generic_dev) is True
 
-    # Base contract single-phase vs three-phase unused detection
+    # Base contract single-phase vs three-phase & non-zero historical index protection
     prop_base_1p = match_entity_proposal(
         easf02,
         zlinky_dev,
@@ -220,9 +253,23 @@ async def test_all_profiles_matching_and_edge_cases(hass: HomeAssistant) -> None
         language=LANG_FR,
         tic_contract=CONTRACT_BASE,
         is_three_phase=False,
+        entity_state="0.0",
     )
     assert prop_base_1p is not None
     assert prop_base_1p.unused_register is True
+
+    prop_base_nonzero = match_entity_proposal(
+        easf02,
+        zlinky_dev,
+        profile=PROFILE_LIXEE_ZLINKY_TIC,
+        naming_style=STYLE_HUMAN_ONLY,
+        language=LANG_FR,
+        tic_contract=CONTRACT_BASE,
+        is_three_phase=False,
+        entity_state="9985.98",
+    )
+    assert prop_base_nonzero is not None
+    assert prop_base_nonzero.unused_register is False
 
     prop_base_3p = match_entity_proposal(
         easf02,
@@ -235,6 +282,40 @@ async def test_all_profiles_matching_and_edge_cases(hass: HomeAssistant) -> None
     )
     assert prop_base_3p is not None
     assert prop_base_3p.unused_register is False
+
+    # Single-phase vs three-phase voltage label adaptation + Linkquality support
+    assert (
+        match_entity_proposal(
+            zl_urms1,
+            zlinky_dev,
+            profile=PROFILE_LIXEE_ZLINKY_TIC,
+            naming_style=STYLE_HUMAN_ONLY,
+            language=LANG_FR,
+            is_three_phase=False,
+        ).proposed_name  # type: ignore[union-attr]
+        == "Tension"
+    )
+    assert (
+        match_entity_proposal(
+            zl_urms1,
+            zlinky_dev,
+            profile=PROFILE_LIXEE_ZLINKY_TIC,
+            naming_style=STYLE_HUMAN_ONLY,
+            language=LANG_FR,
+            is_three_phase=True,
+        ).proposed_name  # type: ignore[union-attr]
+        == "Tension phase 1"
+    )
+    assert (
+        match_entity_proposal(
+            zl_lqi,
+            zlinky_dev,
+            profile=PROFILE_LIXEE_ZLINKY_TIC,
+            naming_style=STYLE_HUMAN_ONLY,
+            language=LANG_FR,
+        ).proposed_name  # type: ignore[union-attr]
+        == "Qualité du signal"
+    )
 
     # Base, HP/HC, and Tempo contract label adaptation on EASF01
     assert (
@@ -502,6 +583,15 @@ async def test_engine_lifecycle_backups_overrides_orphans_and_errors(
         device_id=zlinky_device.id,
         original_name="Energy",
     )
+    easd01_nonzero = entity_reg.async_get_or_create(
+        "sensor",
+        "mqtt",
+        "zl_easd01",
+        suggested_object_id="zlinky_tic_active_energy_out_d01",
+        device_id=zlinky_device.id,
+        original_name="EASD01",
+    )
+    hass.states.async_set(easd01_nonzero.entity_id, "28069.75")
     erq1_pre_disabled = entity_reg.async_get_or_create(
         "sensor",
         "mqtt",
@@ -566,6 +656,8 @@ async def test_engine_lifecycle_backups_overrides_orphans_and_errors(
     assert by_id["sensor.zlinky_tic_current_tarif"]["proposed_name"] == "Option tarifaire"
     assert by_id[east.entity_id]["status"] == STATUS_PENDING
     assert by_id[easf02.entity_id]["proposed_disable"] is True
+    assert by_id[easd01_nonzero.entity_id]["proposed_name"] == "Index distributeur 01"
+    assert by_id[easd01_nonzero.entity_id]["proposed_disable"] is False
     assert by_id[erq1_pre_disabled.entity_id]["proposed_disable"] is False
 
     # Preview with runtime name_prefix override
@@ -685,3 +777,96 @@ async def test_engine_lifecycle_backups_overrides_orphans_and_errors(
     assert final_restore["restored"] == [easf02.entity_id]
     assert final_restore["backup_count"] == 0
     assert issue_reg.async_get_issue(DOMAIN, ISSUE_ORPHANED_BACKUPS) is None
+
+
+async def test_full_z2m_zlinky_36_exposes_real_world_snapshot(hass: HomeAssistant) -> None:
+    """Verify all 36 real-world Z2M ZLinky_TIC exposes match via properties or TIC codes."""
+    mqtt_entry = MockConfigEntry(domain="mqtt", title="MQTT")
+    mqtt_entry.add_to_hass(hass)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Friendly Namer",
+        unique_id=DOMAIN,
+        data={
+            CONF_PROFILE: PROFILE_LIXEE_ZLINKY_TIC,
+            CONF_NAMING_STYLE: STYLE_HUMAN_ONLY,
+            CONF_LANGUAGE: LANG_FR,
+            CONF_NAME_PREFIX: "",
+            CONF_DISABLE_UNUSED: True,
+            CONF_CUSTOM_RULES: "",
+        },
+    )
+    entry.add_to_hass(hass)
+
+    device_reg = dr.async_get(hass)
+    entity_reg = er.async_get(hass)
+    zlinky_device = device_reg.async_get_or_create(
+        config_entry_id=mqtt_entry.entry_id,
+        identifiers={("mqtt", "zlinky_real_36")},
+        manufacturer="LiXee",
+        model="ZLinky_TIC",
+        name="ZLinky_TIC",
+    )
+
+    # Mix of Z2M internal MQTT property names and direct TIC code suffixes across all 36 exposes
+    real_z2m_entities: list[tuple[str, str, str, str, bool]] = [
+        ("current_summ_delivered", "EAST", "70479.44", "Énergie soutirée totale", False),
+        ("current_summ_received", "EAIT", "4845.28", "Énergie injectée totale", False),
+        ("current_tier1_summ_delivered", "EASF01", "60493.46", "Index Base", False),
+        ("current_tier2_summ_delivered", "EASF02", "9985.98", "Index tarifaire 02", False),
+        ("meter_serial_number", "ADSC", "021675614899", "Numéro de série", False),
+        ("site_id", "PRM", "16473516532901", "Numéro PRM", False),
+        ("available_power", "PREF", "9", "Puissance souscrite", False),
+        ("power_threshold", "PCOUP", "9", "Puissance de coupure", False),
+        ("software_revision", "VTIC", "2", "Version TIC", False),
+        ("active_power", "CCASN", "1168", "Courbe de charge soutirée", False),
+        ("active_power_ph_b", "CCASN-1", "1160", "Courbe de charge soutirée précédente", False),
+        ("average_rms_voltage_meas_period", "UMOY1", "230", "Tension moyenne", False),
+        ("total_reactive_power", "ERQ1", "536031", "Énergie réactive Q1", True),
+        ("reactive_power", "ERQ2", "-13317", "Énergie réactive Q2", True),
+        ("reactive_power_ph_b", "ERQ3", "11393", "Énergie réactive Q3", True),
+        ("reactive_power_ph_c", "ERQ4", "-4885", "Énergie réactive Q4", True),
+        ("rms_current", "IRMS1", "5", "Courant", False),
+        ("rms_voltage", "URMS1", "229", "Tension", False),
+        ("active_energy_out_d01", "EASD01", "28069.75", "Index distributeur 01", False),
+        ("date", "DATE", "H261126225442", "Date du compteur", False),
+        ("current_index_tarif", "NTARF", "1", "Numéro de tarif", False),
+        ("current_price", "LTARF", "BASE", "Tarif en cours", False),
+        ("current_tarif", "NGTF", "BASE", "Option tarifaire", False),
+        ("injected_active_load_n", "CCAIN", "0", "Courbe de charge injectée", False),
+        ("injected_active_load_n1", "CCAIN-1", "0", "Courbe de charge injectée précédente", False),
+        ("injected_v_a", "SINSTI", "0", "Puissance injectée", False),
+        ("injected_v_a_max_n", "SMAXIN", "620", "Puissance injectée max du jour", False),
+        ("injected_v_a_max_n1", "SMAXIN-1", "1020", "Puissance injectée max de la veille", False),
+        ("message1", "MSG1", "PAS DE MESSAGE", "Message 1", False),
+        ("message2", "MSG2", "", "Message 2", False),
+        ("relais", "RELAIS", "0", "État des relais", False),
+        ("status_register", "STGE", "003A8101", "Registre d'état", False),
+        ("active_power_max", "SMAXSN", "4350", "Puissance max du jour", False),
+        ("apparent_power", "SINSTS", "1073", "Puissance soutirée", False),
+        ("drawn_v_a_max_n1", "SMAXSN-1", "2270", "Puissance max de la veille", False),
+        ("linkquality", "Linkquality", "132", "Qualité du signal", False),
+    ]
+
+    for suffix, z2m_label, state_val, _, _ in real_z2m_entities:
+        reg_entry = entity_reg.async_get_or_create(
+            "sensor",
+            "mqtt",
+            f"z2m_36_{suffix}",
+            suggested_object_id=f"zlinky_tic_{suffix}",
+            device_id=zlinky_device.id,
+            original_name=z2m_label,
+        )
+        hass.states.async_set(reg_entry.entity_id, state_val)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    preview = await entry.runtime_data.async_preview()
+    assert preview["total_count"] == 36
+    by_id = {item["entity_id"]: item for item in preview["items"]}
+
+    for suffix, _, _, expected_name, expected_disable in real_z2m_entities:
+        entity_id = f"sensor.zlinky_tic_{suffix}"
+        assert by_id[entity_id]["proposed_name"] == expected_name
+        assert by_id[entity_id]["proposed_disable"] is expected_disable

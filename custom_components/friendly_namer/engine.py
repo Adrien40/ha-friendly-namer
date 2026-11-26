@@ -38,8 +38,8 @@ from .const import (
 )
 from .models import EntityBackupRecord, EntityPreviewItem
 from .profiles import (
-    ZLINKY_CONTRACT_SUFFIXES,
-    ZLINKY_THREE_PHASE_SUFFIXES,
+    ZLINKY_CONTRACT_REGISTERS,
+    ZLINKY_THREE_PHASE_REGISTERS,
     CompiledCustomRule,
     EntityMatchProposal,
     classify_tic_contract,
@@ -47,7 +47,7 @@ from .profiles import (
     extract_object_id,
     is_zlinky_entity,
     match_entity_proposal,
-    match_register_suffix,
+    resolve_zlinky_register_key,
 )
 
 if TYPE_CHECKING:
@@ -173,8 +173,6 @@ class FriendlyNamerEngine:
         grouped_contract_states: dict[str, list[str]] = {}
         grouped_three_phase: dict[str, bool] = {}
 
-        three_phase_keys = tuple(sorted(ZLINKY_THREE_PHASE_SUFFIXES, key=len, reverse=True))
-
         for entry in entity_reg.entities.values():
             device = device_reg.async_get(entry.device_id) if entry.device_id else None
             if not is_zlinky_entity(entry, device):
@@ -185,15 +183,14 @@ class FriendlyNamerEngine:
             grouped_three_phase.setdefault(group_key, False)
 
             object_id = extract_object_id(entry.entity_id)
-            contract_suffix = match_register_suffix(object_id, ZLINKY_CONTRACT_SUFFIXES)
+            canonical_key = resolve_zlinky_register_key(object_id, entry.original_name)
             state_obj = self._hass.states.get(entry.entity_id)
 
-            if contract_suffix is not None and state_obj is not None:
+            if canonical_key in ZLINKY_CONTRACT_REGISTERS and state_obj is not None:
                 grouped_contract_states[group_key].append(state_obj.state)
 
-            phase_suffix = match_register_suffix(object_id, three_phase_keys)
             if (
-                phase_suffix is not None
+                canonical_key in ZLINKY_THREE_PHASE_REGISTERS
                 and entry.disabled_by is None
                 and state_obj is not None
                 and _has_positive_numeric_state(state_obj.state)
@@ -237,6 +234,7 @@ class FriendlyNamerEngine:
                 group_key,
                 (CONTRACT_UNKNOWN, False),
             )
+            state_obj = self._hass.states.get(entry.entity_id)
             proposal = match_entity_proposal(
                 entry,
                 device,
@@ -246,6 +244,7 @@ class FriendlyNamerEngine:
                 name_prefix=name_prefix,
                 tic_contract=tic_contract,
                 is_three_phase=is_three_phase,
+                entity_state=state_obj.state if state_obj is not None else None,
                 custom_rules=custom_rules,
             )
             if proposal is None:

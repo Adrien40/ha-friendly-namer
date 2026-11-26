@@ -20,7 +20,7 @@ Selecting the right sensor in the Energy dashboard, automations, or Lovelace car
 - **Idempotent Versioned Backups**: Saves `original_name` and `original_disabled_by` in `.storage/friendly_namer.backups` before the very first change; subsequent edits never overwrite the initial snapshot.
 - **One-Click Rollback**: Restores every modified entity back to its exact pre-intervention state (including `name=None` to revert to integration defaults).
 - **Built-In Profiles**:
-  - **LiXee ZLinky_TIC (`lixee_zlinky_tic`)**: Complete Enedis TIC Standard & Historical dictionary (single-phase and three-phase, Zigbee2MQTT & ZHA) with automatic contract adaptation (`Base`, `HP/HC`, `Tempo`) and optional disabling of unused tariff registers.
+  - **LiXee ZLinky_TIC (`lixee_zlinky_tic`)**: Complete Enedis TIC Standard & Historical dictionary (single-phase and three-phase, Zigbee2MQTT internal properties & TIC codes, ZHA, plus `Linkquality`), with automatic contract & phase adaptation (`Base`, `HP/HC`, `Tempo`) and safe optional disabling of zero-valued unused registers.
   - **SolarEdge Modbus (`solaredge_modbus`)**: Clear labels for AC/DC power, energy, phase currents/voltages, temperature, inverter status, and active power limits.
   - **Zigbee2MQTT Multi-Channel (`zigbee2mqtt_generic`)**: Disambiguates numbered channels (`l1`–`l4`) and directional endpoints (`left`, `center`, `right`).
   - **Custom Regex Rules (`custom_rules`)**: Line-by-line `regex_pattern => replacement` rules validated at configuration time.

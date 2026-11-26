@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
@@ -29,6 +30,7 @@ if TYPE_CHECKING:
 RULE_SEPARATOR: Final = "=>"
 DEVICE_TOKEN_RE: Final = re.compile(r"\{device\}", re.IGNORECASE)
 TRAILING_EMPTY_SEP_RE: Final = re.compile(r"^[\s\-—:|/]+|[\s\-—:|/]+$")
+REGISTER_TOKEN_RE: Final = re.compile(r"[^a-z0-9]+")
 
 
 class CustomRuleValidationError(ValueError):
@@ -59,7 +61,7 @@ class EntityMatchProposal:
 
 
 # ---------------------------------------------------------------------------
-# LiXee ZLinky_TIC register definitions (natural human labels, FR & EN)
+# LiXee ZLinky_TIC canonical register definitions (natural human labels, FR & EN)
 # ---------------------------------------------------------------------------
 
 ZLINKY_REGISTERS: Final[dict[str, RegisterDefinition]] = {
@@ -282,6 +284,20 @@ ZLINKY_REGISTERS: Final[dict[str, RegisterDefinition]] = {
         compact_fr="Max soutiré jour",
         compact_en="Daily peak import",
     ),
+    "smaxsn2": RegisterDefinition(
+        code="SMAXSN2",
+        descriptive_fr="Puissance max du jour phase 2",
+        descriptive_en="Daily max imported power phase 2",
+        compact_fr="Max soutiré jour P2",
+        compact_en="Daily peak import P2",
+    ),
+    "smaxsn3": RegisterDefinition(
+        code="SMAXSN3",
+        descriptive_fr="Puissance max du jour phase 3",
+        descriptive_en="Daily max imported power phase 3",
+        compact_fr="Max soutiré jour P3",
+        compact_en="Daily peak import P3",
+    ),
     "smaxsn_1": RegisterDefinition(
         code="SMAXSN-1",
         descriptive_fr="Puissance max de la veille",
@@ -338,7 +354,7 @@ ZLINKY_REGISTERS: Final[dict[str, RegisterDefinition]] = {
         compact_fr="Puissance apparente",
         compact_en="Apparent power",
     ),
-    # Electrical registers
+    # Electrical registers (3-phase defaults; 1-phase uses ZLINKY_SINGLE_PHASE_OVERRIDES)
     "urms1": RegisterDefinition(
         code="URMS1",
         descriptive_fr="Tension phase 1",
@@ -431,26 +447,12 @@ ZLINKY_REGISTERS: Final[dict[str, RegisterDefinition]] = {
         compact_fr="Puissance coupure",
         compact_en="Cut-off power",
     ),
-    "current_tarif": RegisterDefinition(
-        code="NGTF",
-        descriptive_fr="Option tarifaire",
-        descriptive_en="Tariff option",
-        compact_fr="Option tarifaire",
-        compact_en="Tariff option",
-    ),
     "ngtf": RegisterDefinition(
         code="NGTF",
         descriptive_fr="Option tarifaire",
         descriptive_en="Tariff option",
         compact_fr="Option tarifaire",
         compact_en="Tariff option",
-    ),
-    "current_price": RegisterDefinition(
-        code="LTARF",
-        descriptive_fr="Tarif en cours",
-        descriptive_en="Current tariff",
-        compact_fr="Tarif en cours",
-        compact_en="Current tariff",
     ),
     "ltarf": RegisterDefinition(
         code="LTARF",
@@ -480,27 +482,13 @@ ZLINKY_REGISTERS: Final[dict[str, RegisterDefinition]] = {
         compact_fr="Période en cours",
         compact_en="Current period",
     ),
-    # Diagnostic and reactive registers
-    "meter_serial_number": RegisterDefinition(
-        code="ADSC",
-        descriptive_fr="Numéro de série",
-        descriptive_en="Serial number",
-        compact_fr="N° série",
-        compact_en="Serial #",
-    ),
+    # Diagnostic, reactive, and radio signal registers
     "adsc": RegisterDefinition(
         code="ADSC",
         descriptive_fr="Numéro de série",
         descriptive_en="Serial number",
         compact_fr="N° série",
         compact_en="Serial #",
-    ),
-    "site_id": RegisterDefinition(
-        code="PRM",
-        descriptive_fr="Numéro PRM",
-        descriptive_en="PRM number",
-        compact_fr="PRM",
-        compact_en="PRM",
     ),
     "prm": RegisterDefinition(
         code="PRM",
@@ -516,19 +504,12 @@ ZLINKY_REGISTERS: Final[dict[str, RegisterDefinition]] = {
         compact_fr="Version TIC",
         compact_en="TIC version",
     ),
-    "current_date": RegisterDefinition(
+    "date": RegisterDefinition(
         code="DATE",
         descriptive_fr="Date du compteur",
         descriptive_en="Meter date",
         compact_fr="Date compteur",
         compact_en="Meter date",
-    ),
-    "message1": RegisterDefinition(
-        code="MSG1",
-        descriptive_fr="Message 1",
-        descriptive_en="Message 1",
-        compact_fr="Message 1",
-        compact_en="Message 1",
     ),
     "msg1": RegisterDefinition(
         code="MSG1",
@@ -536,13 +517,6 @@ ZLINKY_REGISTERS: Final[dict[str, RegisterDefinition]] = {
         descriptive_en="Message 1",
         compact_fr="Message 1",
         compact_en="Message 1",
-    ),
-    "message2": RegisterDefinition(
-        code="MSG2",
-        descriptive_fr="Message 2",
-        descriptive_en="Message 2",
-        compact_fr="Message 2",
-        compact_en="Message 2",
     ),
     "msg2": RegisterDefinition(
         code="MSG2",
@@ -557,13 +531,6 @@ ZLINKY_REGISTERS: Final[dict[str, RegisterDefinition]] = {
         descriptive_en="Relays state",
         compact_fr="Relais",
         compact_en="Relays",
-    ),
-    "status_register": RegisterDefinition(
-        code="STGE",
-        descriptive_fr="Registre d'état",
-        descriptive_en="Status register",
-        compact_fr="État compteur",
-        compact_en="Status",
     ),
     "stge": RegisterDefinition(
         code="STGE",
@@ -599,6 +566,103 @@ ZLINKY_REGISTERS: Final[dict[str, RegisterDefinition]] = {
         descriptive_en="Reactive energy Q4",
         compact_fr="Réactif Q4",
         compact_en="Reactive Q4",
+    ),
+    "linkquality": RegisterDefinition(
+        code="LQI",
+        descriptive_fr="Qualité du signal",
+        descriptive_en="Signal quality",
+        compact_fr="Signal",
+        compact_en="Signal",
+    ),
+}
+
+# Zigbee2MQTT internal MQTT property names -> canonical TIC register keys
+ZLINKY_ALIASES: Final[dict[str, str]] = {
+    "current_summ_delivered": "east",
+    "current_summ_received": "eait",
+    "current_tier1_summ_delivered": "easf01",
+    "current_tier2_summ_delivered": "easf02",
+    "current_tier3_summ_delivered": "easf03",
+    "current_tier4_summ_delivered": "easf04",
+    "current_tier5_summ_delivered": "easf05",
+    "current_tier6_summ_delivered": "easf06",
+    "current_tier7_summ_delivered": "easf07",
+    "current_tier8_summ_delivered": "easf08",
+    "current_tier9_summ_delivered": "easf09",
+    "current_tier10_summ_delivered": "easf10",
+    "active_energy_out_d01": "easd01",
+    "active_energy_out_d02": "easd02",
+    "active_energy_out_d03": "easd03",
+    "active_energy_out_d04": "easd04",
+    "apparent_power": "sinsts",
+    "apparent_power_ph_b": "sinsts2",
+    "apparent_power_ph_c": "sinsts3",
+    "injected_v_a": "sinsti",
+    "active_power_max": "smaxsn",
+    "drawn_v_a_max_n": "smaxsn",
+    "active_power_max_ph_b": "smaxsn2",
+    "active_power_max_ph_c": "smaxsn3",
+    "drawn_v_a_max_n1": "smaxsn_1",
+    "injected_v_a_max_n": "smaxin",
+    "injected_v_a_max_n1": "smaxin_1",
+    "active_power": "ccasn",
+    "active_power_ph_b": "ccasn_1",
+    "injected_active_load_n": "ccain",
+    "injected_active_load_n1": "ccain_1",
+    "rms_voltage": "urms1",
+    "rms_voltage_ph_b": "urms2",
+    "rms_voltage_ph_c": "urms3",
+    "rms_current": "irms1",
+    "rms_current_ph_b": "irms2",
+    "rms_current_ph_c": "irms3",
+    "average_rms_voltage_meas_period": "umoy1",
+    "average_rms_voltage_measure_period_ph_b": "umoy2",
+    "average_rms_voltage_meas_period_ph_b": "umoy2",
+    "average_rms_voltage_meas_period_ph_c": "umoy3",
+    "average_rms_voltage_measure_period_ph_c": "umoy3",
+    "rms_current_max": "imax",
+    "available_power": "pref",
+    "power_threshold": "pcoup",
+    "current_tarif": "ngtf",
+    "current_price": "ltarf",
+    "current_index_tarif": "ntarf",
+    "schedule_register_tier_delivered": "ptec",
+    "meter_serial_number": "adsc",
+    "site_id": "prm",
+    "software_revision": "vtic",
+    "current_date": "date",
+    "message1": "msg1",
+    "message2": "msg2",
+    "status_register": "stge",
+    "total_reactive_power": "erq1",
+    "reactive_power": "erq2",
+    "reactive_power_ph_b": "erq3",
+    "reactive_power_ph_c": "erq4",
+    "lqi": "linkquality",
+}
+
+# Cleaner labels without "phase 1" when the meter is single-phase
+ZLINKY_SINGLE_PHASE_OVERRIDES: Final[dict[str, RegisterDefinition]] = {
+    "urms1": RegisterDefinition(
+        code="URMS1",
+        descriptive_fr="Tension",
+        descriptive_en="Voltage",
+        compact_fr="Tension",
+        compact_en="Voltage",
+    ),
+    "irms1": RegisterDefinition(
+        code="IRMS1",
+        descriptive_fr="Courant",
+        descriptive_en="Current",
+        compact_fr="Courant",
+        compact_en="Current",
+    ),
+    "umoy1": RegisterDefinition(
+        code="UMOY1",
+        descriptive_fr="Tension moyenne",
+        descriptive_en="Average voltage",
+        compact_fr="Tension moy.",
+        compact_en="Avg voltage",
     ),
 }
 
@@ -674,20 +738,24 @@ ZLINKY_CONTRACT_OVERRIDES: Final[dict[str, dict[str, RegisterDefinition]]] = {
     },
 }
 
-ZLINKY_CONTRACT_SUFFIXES: Final[tuple[str, ...]] = (
-    "current_tarif",
-    "ngtf",
-    "current_price",
-    "ltarf",
-    "optarif",
-    "ptec",
+ZLINKY_CONTRACT_REGISTERS: Final[frozenset[str]] = frozenset({"ngtf", "ltarf", "optarif", "ptec"})
+
+ZLINKY_THREE_PHASE_REGISTERS: Final[frozenset[str]] = frozenset(
+    {
+        "urms2",
+        "urms3",
+        "irms2",
+        "irms3",
+        "sinsts2",
+        "sinsts3",
+        "smaxsn2",
+        "smaxsn3",
+        "umoy2",
+        "umoy3",
+    }
 )
 
-ZLINKY_THREE_PHASE_SUFFIXES: Final[frozenset[str]] = frozenset(
-    {"urms2", "urms3", "irms2", "irms3", "sinsts2", "sinsts3", "umoy2", "umoy3"}
-)
-
-ZLINKY_BASE_UNUSED_REGISTERS: Final[frozenset[str]] = frozenset(
+ZLINKY_NONZERO_PROTECTED_INDEXES: Final[frozenset[str]] = frozenset(
     {
         "easf02",
         "easf03",
@@ -702,11 +770,11 @@ ZLINKY_BASE_UNUSED_REGISTERS: Final[frozenset[str]] = frozenset(
         "easd02",
         "easd03",
         "easd04",
-        "erq1",
-        "erq2",
-        "erq3",
-        "erq4",
     }
+)
+
+ZLINKY_BASE_UNUSED_REGISTERS: Final[frozenset[str]] = ZLINKY_NONZERO_PROTECTED_INDEXES | frozenset(
+    {"erq1", "erq2", "erq3", "erq4"}
 )
 
 # ---------------------------------------------------------------------------
@@ -906,12 +974,14 @@ Z2M_CHANNEL_REGISTERS: Final[dict[str, RegisterDefinition]] = {
 }
 
 
-def _sorted_keys_desc(mapping: Mapping[str, RegisterDefinition]) -> tuple[str, ...]:
+def _sorted_keys_desc(keys: Sequence[str] | Mapping[str, object]) -> tuple[str, ...]:
     """Sort register keys by descending length so specific suffixes match first."""
-    return tuple(sorted(mapping, key=len, reverse=True))
+    return tuple(sorted(keys, key=len, reverse=True))
 
 
-_ZLINKY_KEYS_DESC: Final[tuple[str, ...]] = _sorted_keys_desc(ZLINKY_REGISTERS)
+_ZLINKY_ALL_KEYS_DESC: Final[tuple[str, ...]] = _sorted_keys_desc(
+    tuple({*ZLINKY_REGISTERS.keys(), *ZLINKY_ALIASES.keys()})
+)
 _SOLAREDGE_KEYS_DESC: Final[tuple[str, ...]] = _sorted_keys_desc(SOLAREDGE_REGISTERS)
 _Z2M_KEYS_DESC: Final[tuple[str, ...]] = _sorted_keys_desc(Z2M_CHANNEL_REGISTERS)
 
@@ -928,6 +998,33 @@ def match_register_suffix(object_id: str, ordered_keys: Sequence[str]) -> str | 
         if object_id == key or object_id.endswith(f"_{key}"):
             return key
     return None
+
+
+def resolve_zlinky_register_key(
+    object_id: str,
+    original_name: str | None = None,
+) -> str | None:
+    """Resolve an entity object_id or Z2M original_name to a canonical TIC register key."""
+    suffix = match_register_suffix(object_id, _ZLINKY_ALL_KEYS_DESC)
+    if suffix is not None:
+        return ZLINKY_ALIASES.get(suffix, suffix)
+    if original_name:
+        token = REGISTER_TOKEN_RE.sub("_", original_name.strip().lower()).strip("_")
+        resolved = ZLINKY_ALIASES.get(token, token)
+        if resolved in ZLINKY_REGISTERS:
+            return resolved
+    return None
+
+
+def has_nonzero_numeric_state(raw_state: str | None) -> bool:
+    """Return True when raw_state parses as a finite non-zero float."""
+    if raw_state is None:
+        return False
+    try:
+        value = float(raw_state)
+    except ValueError:
+        return False
+    return value != 0.0 and math.isfinite(value)
 
 
 def apply_name_prefix(
@@ -1045,6 +1142,41 @@ def is_zigbee_multichannel_entity(entry: RegistryEntry, device: DeviceEntry | No
     return False
 
 
+def _resolve_zlinky_definition(
+    canonical_key: str,
+    *,
+    tic_contract: str,
+    is_three_phase: bool,
+) -> RegisterDefinition:
+    """Select the contract- and topology-adapted RegisterDefinition for a TIC key."""
+    contract_override = ZLINKY_CONTRACT_OVERRIDES.get(tic_contract, {}).get(canonical_key)
+    if contract_override is not None:
+        return contract_override
+    if not is_three_phase and canonical_key in ZLINKY_SINGLE_PHASE_OVERRIDES:
+        return ZLINKY_SINGLE_PHASE_OVERRIDES[canonical_key]
+    return ZLINKY_REGISTERS[canonical_key]
+
+
+def _is_unused_zlinky_register(
+    canonical_key: str,
+    *,
+    tic_contract: str,
+    is_three_phase: bool,
+    entity_state: str | None,
+) -> bool:
+    """Determine whether a ZLinky register is unused and safe to disable."""
+    if (
+        tic_contract != CONTRACT_BASE
+        or is_three_phase
+        or canonical_key not in ZLINKY_BASE_UNUSED_REGISTERS
+    ):
+        return False
+    return not (
+        canonical_key in ZLINKY_NONZERO_PROTECTED_INDEXES
+        and has_nonzero_numeric_state(entity_state)
+    )
+
+
 def match_entity_proposal(  # noqa: PLR0913
     entry: RegistryEntry,
     device: DeviceEntry | None,
@@ -1055,6 +1187,7 @@ def match_entity_proposal(  # noqa: PLR0913
     name_prefix: str = "",
     tic_contract: str = CONTRACT_UNKNOWN,
     is_three_phase: bool = False,
+    entity_state: str | None = None,
     custom_rules: Sequence[CompiledCustomRule] = (),
 ) -> EntityMatchProposal | None:
     """Compute a naming proposal for a single entity against the active profile(s)."""
@@ -1065,16 +1198,18 @@ def match_entity_proposal(  # noqa: PLR0913
 
     for candidate in profiles_to_check:
         if candidate == PROFILE_LIXEE_ZLINKY_TIC and is_zlinky_entity(entry, device):
-            suffix = match_register_suffix(object_id, _ZLINKY_KEYS_DESC)
-            if suffix is not None:
-                definition = ZLINKY_CONTRACT_OVERRIDES.get(tic_contract, {}).get(
-                    suffix,
-                    ZLINKY_REGISTERS[suffix],
+            canonical_key = resolve_zlinky_register_key(object_id, entry.original_name)
+            if canonical_key is not None:
+                definition = _resolve_zlinky_definition(
+                    canonical_key,
+                    tic_contract=tic_contract,
+                    is_three_phase=is_three_phase,
                 )
-                unused = (
-                    tic_contract == CONTRACT_BASE
-                    and not is_three_phase
-                    and suffix in ZLINKY_BASE_UNUSED_REGISTERS
+                unused = _is_unused_zlinky_register(
+                    canonical_key,
+                    tic_contract=tic_contract,
+                    is_three_phase=is_three_phase,
+                    entity_state=entity_state,
                 )
                 base_label = definition.format_name(naming_style, language)
                 return EntityMatchProposal(
