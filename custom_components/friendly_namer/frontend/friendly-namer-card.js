@@ -965,15 +965,22 @@ class FriendlyNamerCard extends HTMLElement {
           gap: 12px;
         }
         .brand-icon {
-          width: 44px;
-          height: 44px;
+          width: 46px;
+          height: 46px;
           border-radius: 12px;
-          background: linear-gradient(135deg, rgba(30, 136, 229, 0.22), rgba(142, 36, 170, 0.22));
+          background: linear-gradient(135deg, rgba(30, 136, 229, 0.22), rgba(16, 185, 129, 0.22));
           color: var(--primary-color, var(--fn-blue));
           display: flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
+          overflow: hidden;
+        }
+        .brand-icon img {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+          display: block;
         }
         .card-title {
           margin: 0;
@@ -1296,7 +1303,12 @@ class FriendlyNamerCard extends HTMLElement {
         <div class="header-row">
           <div class="brand-wrap">
             <div class="brand-icon">
-              <ha-icon icon="mdi:auto-fix"></ha-icon>
+              <img
+                src="/api/brands/integration/friendly_namer/icon.png"
+                alt=""
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <ha-icon icon="mdi:auto-fix" style="display:none;"></ha-icon>
             </div>
             <div>
               <h2 class="card-title">✨ ${escapeHtml(title)}</h2>

@@ -265,3 +265,18 @@ def test_backend_and_frontend_translations_parity() -> None:
     assert "(pending)" not in card_js
     assert "(applied)" not in card_js
     assert "(customized)" not in card_js
+
+    brand_dir = component_dir / "brand"
+    for filename, expected_px in (
+        ("icon.png", 256),
+        ("icon@2x.png", 512),
+        ("logo.png", 256),
+        ("logo@2x.png", 512),
+    ):
+        asset_bytes = (brand_dir / filename).read_bytes()
+        assert asset_bytes[:8] == b"\x89PNG\r\n\x1a\n"
+        width = int.from_bytes(asset_bytes[16:20], "big")
+        height = int.from_bytes(asset_bytes[20:24], "big")
+        color_type = asset_bytes[25]
+        assert (width, height) == (expected_px, expected_px)
+        assert color_type == 6  # Truecolor with alpha (RGBA)
