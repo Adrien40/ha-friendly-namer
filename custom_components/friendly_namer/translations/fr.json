@@ -1,9 +1,10 @@
 {
+  "title": "Friendly Namer",
   "config": {
     "step": {
       "user": {
         "title": "Configurer Friendly Namer",
-        "description": "Sélectionnez le profil de détection, le style de nommage et la langue utilisés pour prévisualiser et renommer vos entités sans jamais modifier leurs entity_id.",
+        "description": "Sélectionnez le profil de détection, le style de nommage et la langue utilisés pour prévisualiser et renommer vos entités sans jamais modifier leurs identifiants.",
         "data": {
           "profile": "Profil actif",
           "naming_style": "Style de nommage",
@@ -16,7 +17,7 @@
           "naming_style": "Format appliqué aux noms conviviaux générés.",
           "language": "Langue utilisée pour générer les noms conviviaux des entités.",
           "disable_unused": "Marque les registres inutilisés (par exemple les index tarifaires inactifs en contrat Base monophasé) pour désactivation lors de l'application.",
-          "custom_rules": "Une règle par ligne au format 'motif_regex => remplacement'. Les lignes commençant par '#' sont ignorées."
+          "custom_rules": "Une règle par ligne au format « motif_regex => remplacement ». Les lignes commençant par « # » sont ignorées."
         }
       },
       "reconfigure": {
@@ -34,12 +35,12 @@
           "naming_style": "Format appliqué aux noms conviviaux générés.",
           "language": "Langue utilisée pour générer les noms conviviaux des entités.",
           "disable_unused": "Marque les registres inutilisés (par exemple les index tarifaires inactifs en contrat Base monophasé) pour désactivation lors de l'application.",
-          "custom_rules": "Une règle par ligne au format 'motif_regex => remplacement'. Les lignes commençant par '#' sont ignorées."
+          "custom_rules": "Une règle par ligne au format « motif_regex => remplacement ». Les lignes commençant par « # » sont ignorées."
         }
       }
     },
     "error": {
-      "invalid_regex": "Syntaxe ou expression régulière invalide. Utilisez le format 'motif => remplacement' sur chaque ligne active."
+      "invalid_regex": "Syntaxe ou expression régulière invalide. Utilisez le format « motif => remplacement » sur chaque ligne active."
     },
     "abort": {
       "already_configured": "Friendly Namer est déjà configuré.",
@@ -64,12 +65,12 @@
           "naming_style": "Format appliqué aux noms conviviaux générés.",
           "language": "Langue utilisée pour générer les noms conviviaux des entités.",
           "disable_unused": "Marque les registres inutilisés (par exemple les index tarifaires inactifs en contrat Base monophasé) pour désactivation lors de l'application.",
-          "custom_rules": "Une règle par ligne au format 'motif_regex => remplacement'. Les lignes commençant par '#' sont ignorées."
+          "custom_rules": "Une règle par ligne au format « motif_regex => remplacement ». Les lignes commençant par « # » sont ignorées."
         }
       }
     },
     "error": {
-      "invalid_regex": "Syntaxe ou expression régulière invalide. Utilisez le format 'motif => remplacement' sur chaque ligne active."
+      "invalid_regex": "Syntaxe ou expression régulière invalide. Utilisez le format « motif => remplacement » sur chaque ligne active."
     }
   },
   "selector": {
@@ -79,7 +80,7 @@
         "lixee_zlinky_tic": "LiXee ZLinky_TIC (Télé-information Enedis)",
         "solaredge_modbus": "SolarEdge Modbus Multi",
         "zigbee2mqtt_generic": "Zigbee2MQTT / ZHA multi-canaux",
-        "custom_rules": "Règles regex personnalisées uniquement"
+        "custom_rules": "Règles personnalisées uniquement"
       }
     },
     "naming_style": {
@@ -117,11 +118,11 @@
       "fields": {
         "entity_ids": {
           "name": "Identifiants d'entités",
-          "description": "Liste optionnelle des entity_id ciblés. Si omis, toutes les entités détectées sont mises à jour."
+          "description": "Liste optionnelle des identifiants d'entités ciblés. Si omis, toutes les entités détectées sont mises à jour."
         },
         "overrides": {
           "name": "Surcharges manuelles",
-          "description": "Dictionnaire optionnel associant un entity_id à un nom convivial personnalisé."
+          "description": "Dictionnaire optionnel associant un identifiant d'entité à un nom convivial personnalisé."
         },
         "profile": {
           "name": "Profil",
@@ -139,7 +140,7 @@
       "fields": {
         "entity_ids": {
           "name": "Identifiants d'entités",
-          "description": "Liste optionnelle des entity_id à restaurer. Si omis, toutes les sauvegardes sont restaurées."
+          "description": "Liste optionnelle des identifiants d'entités à restaurer. Si omis, toutes les sauvegardes sont restaurées."
         }
       }
     }
@@ -152,7 +153,10 @@
   },
   "exceptions": {
     "entity_not_found": {
-      "message": "L'entité '{entity_id}' est introuvable dans le registre des entités Home Assistant."
+      "message": "L'entité « {entity_id} » est introuvable dans le registre des entités Home Assistant."
+    },
+    "integration_not_loaded": {
+      "message": "L'intégration Friendly Namer n'est pas chargée."
     }
   }
 }

@@ -6,15 +6,15 @@
 const CARD_I18N = {
   fr: {
     defaultTitle: "Friendly Namer",
-    subtitle: "Prévisualisation et renommage par lot sans modification des entity_id",
+    subtitle: "Prévisualisation et renommage par lot (identifiants préservés)",
     total: "Total",
     pending: "En attente",
     backups: "Sauvegardes",
-    searchPlaceholder: "Rechercher par entity_id, appareil ou libellé…",
+    searchPlaceholder: "Rechercher par identifiant, appareil, profil ou libellé…",
     allStatuses: "Tous les statuts",
-    statusPending: "En attente (pending)",
-    statusApplied: "Appliqué (applied)",
-    statusCustomized: "Personnalisé (customized)",
+    statusPending: "En attente",
+    statusApplied: "Appliqué",
+    statusCustomized: "Personnalisé",
     allProfiles: "Tous les profils",
     profileZlinky: "LiXee ZLinky_TIC",
     profileSolaredge: "SolarEdge Modbus",
@@ -23,7 +23,9 @@ const CARD_I18N = {
     refresh: "Actualiser",
     applySelected: "Appliquer la sélection",
     restoreOriginals: "Restaurer les noms d'origine",
-    colDeviceEntity: "Appareil & Entity ID",
+    selectAll: "Tout sélectionner",
+    selectEntity: "Sélectionner",
+    colDeviceEntity: "Appareil & Identifiant",
     colCurrentName: "Nom actuel",
     colProposedName: "Nom proposé",
     colStatus: "Statut",
@@ -32,21 +34,27 @@ const CARD_I18N = {
     standaloneDevice: "Entité autonome",
     disableBadge: "désactivation proposée",
     disabledBadge: "désactivée",
-    resetOverride: "Réinitialiser",
+    resetOverride: "Réinitialiser la modification",
     emptyState: "Aucune entité correspondante trouvée avec les filtres actuels.",
     loading: "Chargement de la prévisualisation…",
     orphanWarning: "Attention : sauvegardes orphelines détectées pour",
     appliedFeedback: "Renommage appliqué :",
     restoredFeedback: "Restauration effectuée :",
     entitiesUnit: "entité(s)",
+    invalidConfig: "Configuration de la carte invalide.",
+    errorNotLoaded: "L'intégration Friendly Namer n'est pas chargée.",
+    errorEntityNotFound:
+      "L'entité « {entity_id} » est introuvable dans le registre des entités Home Assistant.",
+    cardPickerDescription:
+      "Prévisualisez, personnalisez, appliquez et restaurez les noms conviviaux de vos entités.",
   },
   en: {
     defaultTitle: "Friendly Namer",
-    subtitle: "Batch friendly-name preview and updates without altering entity_id",
+    subtitle: "Batch friendly-name preview and updates (entity IDs preserved)",
     total: "Total",
     pending: "Pending",
     backups: "Backups",
-    searchPlaceholder: "Search by entity_id, device, or label…",
+    searchPlaceholder: "Search by entity ID, device, profile, or label…",
     allStatuses: "All statuses",
     statusPending: "Pending",
     statusApplied: "Applied",
@@ -59,6 +67,8 @@ const CARD_I18N = {
     refresh: "Refresh",
     applySelected: "Apply selection",
     restoreOriginals: "Restore original names",
+    selectAll: "Select all",
+    selectEntity: "Select",
     colDeviceEntity: "Device & Entity ID",
     colCurrentName: "Current name",
     colProposedName: "Proposed name",
@@ -68,15 +78,42 @@ const CARD_I18N = {
     standaloneDevice: "Standalone entity",
     disableBadge: "propose disable",
     disabledBadge: "disabled",
-    resetOverride: "Reset",
+    resetOverride: "Reset override",
     emptyState: "No matching entities found for the active filters.",
     loading: "Loading preview…",
     orphanWarning: "Warning: orphaned backups detected for",
     appliedFeedback: "Applied updates:",
     restoredFeedback: "Restored originals:",
     entitiesUnit: "entity/entities",
+    invalidConfig: "Invalid card configuration.",
+    errorNotLoaded: "Friendly Namer integration is not loaded.",
+    errorEntityNotFound:
+      "Entity '{entity_id}' was not found in the Home Assistant Entity Registry.",
+    cardPickerDescription:
+      "Preview, customize, apply, and restore Home Assistant entity friendly names.",
   },
 };
+
+const STATUS_I18N_KEY = {
+  pending: "statusPending",
+  applied: "statusApplied",
+  customized: "statusCustomized",
+};
+
+const PROFILE_I18N_KEY = {
+  lixee_zlinky_tic: "profileZlinky",
+  solaredge_modbus: "profileSolaredge",
+  zigbee2mqtt_generic: "profileZ2m",
+  custom_rules: "profileCustom",
+};
+
+function detectBrowserLang() {
+  const raw =
+    (typeof document !== "undefined" && document.documentElement?.lang) ||
+    (typeof navigator !== "undefined" && navigator.language) ||
+    "en";
+  return String(raw).toLowerCase().startsWith("fr") ? "fr" : "en";
+}
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -96,6 +133,7 @@ class FriendlyNamerCard extends HTMLElement {
     this._items = [];
     this._backupCount = 0;
     this._orphanedBackups = [];
+    this._serverLanguage = null;
     this._selectedIds = new Set();
     this._overrides = new Map();
     this._searchQuery = "";
@@ -114,18 +152,23 @@ class FriendlyNamerCard extends HTMLElement {
 
   setConfig(config) {
     if (!config) {
-      throw new Error("Invalid configuration");
+      throw new Error(this._t("invalidConfig"));
     }
     this._config = config;
     this._render();
   }
 
   set hass(hass) {
+    const prevLang = this._activeLang();
     const firstBind = !this._hass && Boolean(hass);
     this._hass = hass;
+    const nextLang = this._activeLang();
+
     if (firstBind && !this._initialized) {
       this._initialized = true;
       this._fetchPreview(true);
+    } else if (prevLang !== nextLang) {
+      this._render();
     }
   }
 
@@ -133,9 +176,40 @@ class FriendlyNamerCard extends HTMLElement {
     return 7;
   }
 
+  _activeLang() {
+    const candidate =
+      this._config?.language ||
+      this._hass?.locale?.language ||
+      this._hass?.language ||
+      this._serverLanguage ||
+      detectBrowserLang();
+    return String(candidate).toLowerCase().startsWith("fr") ? "fr" : "en";
+  }
+
   _t(key) {
-    const lang = (this._hass?.language || "en").toLowerCase().startsWith("fr") ? "fr" : "en";
+    const lang = this._activeLang();
     return CARD_I18N[lang][key] || CARD_I18N.en[key] || key;
+  }
+
+  _statusLabel(status) {
+    const key = STATUS_I18N_KEY[status];
+    return key ? this._t(key) : String(status ?? "");
+  }
+
+  _profileLabel(profile) {
+    const key = PROFILE_I18N_KEY[profile];
+    return key ? this._t(key) : String(profile ?? "");
+  }
+
+  _formatWsError(err) {
+    if (err?.code === "not_loaded" || err?.translation_key === "integration_not_loaded") {
+      return this._t("errorNotLoaded");
+    }
+    if (err?.translation_key === "entity_not_found") {
+      const entityId = err?.translation_placeholders?.entity_id ?? "";
+      return this._t("errorEntityNotFound").replace("{entity_id}", entityId);
+    }
+    return err?.message || String(err);
   }
 
   _filteredItems() {
@@ -156,6 +230,8 @@ class FriendlyNamerCard extends HTMLElement {
         item.current_name || "",
         item.default_name || "",
         this._overrides.get(item.entity_id) ?? item.proposed_name,
+        this._statusLabel(item.status),
+        this._profileLabel(item.profile),
       ]
         .join(" ")
         .toLowerCase();
@@ -182,6 +258,9 @@ class FriendlyNamerCard extends HTMLElement {
       this._orphanedBackups = Array.isArray(response.orphaned_backups)
         ? response.orphaned_backups
         : [];
+      if (response.config?.language) {
+        this._serverLanguage = response.config.language;
+      }
 
       const validIds = new Set(this._items.map((item) => item.entity_id));
       for (const existingId of Array.from(this._selectedIds)) {
@@ -197,7 +276,7 @@ class FriendlyNamerCard extends HTMLElement {
         );
       }
     } catch (err) {
-      this._errorMessage = err?.message || String(err);
+      this._errorMessage = this._formatWsError(err);
     } finally {
       this._loading = false;
       this._render();
@@ -241,7 +320,7 @@ class FriendlyNamerCard extends HTMLElement {
       this._feedbackMessage = `${this._t("appliedFeedback")} ${updatedCount} ${this._t("entitiesUnit")}`;
       await this._fetchPreview(true);
     } catch (err) {
-      this._errorMessage = err?.message || String(err);
+      this._errorMessage = this._formatWsError(err);
     } finally {
       this._busy = false;
       this._render();
@@ -274,7 +353,7 @@ class FriendlyNamerCard extends HTMLElement {
       this._feedbackMessage = `${this._t("restoredFeedback")} ${restoredCount} ${this._t("entitiesUnit")}`;
       await this._fetchPreview(true);
     } catch (err) {
-      this._errorMessage = err?.message || String(err);
+      this._errorMessage = this._formatWsError(err);
     } finally {
       this._busy = false;
       this._render();
@@ -418,12 +497,14 @@ class FriendlyNamerCard extends HTMLElement {
                 type="checkbox"
                 class="fn-row-check"
                 data-entity-id="${escapeHtml(item.entity_id)}"
+                aria-label="${escapeHtml(`${this._t("selectEntity")} ${item.entity_id}`)}"
                 ${checked}
               />
             </td>
             <td class="col-entity">
               <div class="device-title">
-                ${escapeHtml(item.device_name || this._t("standaloneDevice"))}
+                <span>${escapeHtml(item.device_name || this._t("standaloneDevice"))}</span>
+                <span class="meta-pill">${escapeHtml(this._profileLabel(item.profile))}</span>
               </div>
               <code class="entity-code">${escapeHtml(item.entity_id)}</code>
             </td>
@@ -453,7 +534,9 @@ class FriendlyNamerCard extends HTMLElement {
                   hasCustomOverride
                     ? `<button class="fn-reset-override" data-entity-id="${escapeHtml(
                         item.entity_id
-                      )}" title="${escapeHtml(this._t("resetOverride"))}">↺</button>`
+                      )}" title="${escapeHtml(this._t("resetOverride"))}" aria-label="${escapeHtml(
+                        this._t("resetOverride")
+                      )}">↺</button>`
                     : ""
                 }
               </div>
@@ -465,7 +548,7 @@ class FriendlyNamerCard extends HTMLElement {
             </td>
             <td class="col-status">
               <span class="status-badge status-${escapeHtml(item.status)}">
-                ${escapeHtml(item.status)}
+                ${escapeHtml(this._statusLabel(item.status))}
               </span>
             </td>
           </tr>
@@ -617,8 +700,12 @@ class FriendlyNamerCard extends HTMLElement {
           text-align: center;
         }
         .device-title {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 4px;
           font-weight: 500;
-          margin-bottom: 2px;
+          margin-bottom: 3px;
         }
         .entity-code {
           font-size: 0.78rem;
@@ -629,10 +716,11 @@ class FriendlyNamerCard extends HTMLElement {
         }
         .meta-pill {
           display: inline-block;
-          margin-left: 6px;
+          margin-left: 4px;
           padding: 1px 7px;
           border-radius: 999px;
-          font-size: 0.74rem;
+          font-size: 0.73rem;
+          font-weight: 400;
           background: var(--secondary-background-color);
           color: var(--secondary-text-color);
           border: 1px solid var(--divider-color);
@@ -663,6 +751,7 @@ class FriendlyNamerCard extends HTMLElement {
           border-radius: 999px;
           font-size: 0.76rem;
           font-weight: 600;
+          white-space: nowrap;
           border: 1px solid var(--divider-color);
         }
         .status-pending {
@@ -714,7 +803,7 @@ class FriendlyNamerCard extends HTMLElement {
         }
         ${
           this._orphanedBackups.length > 0
-            ? `<div class="banner warn">${escapeHtml(this._t("orphanWarning"))}: ${escapeHtml(
+            ? `<div class="banner warn">${escapeHtml(this._t("orphanWarning"))} : ${escapeHtml(
                 this._orphanedBackups.join(", ")
               )}</div>`
             : ""
@@ -805,6 +894,8 @@ class FriendlyNamerCard extends HTMLElement {
                           <input
                             id="fn-select-all"
                             type="checkbox"
+                            title="${escapeHtml(this._t("selectAll"))}"
+                            aria-label="${escapeHtml(this._t("selectAll"))}"
                             ${allVisibleSelected ? "checked" : ""}
                           />
                         </th>
@@ -834,10 +925,11 @@ if (!customElements.get("friendly-namer-card")) {
 
 window.customCards = window.customCards || [];
 if (!window.customCards.some((card) => card.type === "friendly-namer-card")) {
+  const pickerLang = detectBrowserLang();
   window.customCards.push({
     type: "friendly-namer-card",
-    name: "Friendly Namer Card",
-    description: "Preview, customize, apply, and restore Home Assistant entity friendly names.",
+    name: CARD_I18N[pickerLang].defaultTitle,
+    description: CARD_I18N[pickerLang].cardPickerDescription,
     preview: true,
   });
 }

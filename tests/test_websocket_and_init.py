@@ -1,8 +1,11 @@
-"""Tests for Friendly Namer setup, services, WebSocket API, unloading, and removal."""
+"""Tests for Friendly Namer setup, services, WebSocket API, translations, and lifecycle."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import json
+import re
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock, MagicMock
 
 from homeassistant.helpers import device_registry as dr
@@ -16,6 +19,9 @@ from custom_components.friendly_namer.const import (
     ATTR_OVERRIDES,
     DATA_STATIC_PATH_REGISTERED,
     DOMAIN,
+    ERROR_ENTITY_NOT_FOUND,
+    ERROR_NOT_LOADED,
+    FRONTEND_FILENAME,
     FRONTEND_URL_PATH,
     ISSUE_ORPHANED_BACKUPS,
     SERVICE_APPLY,
@@ -29,6 +35,20 @@ from custom_components.friendly_namer.const import (
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from pytest_homeassistant_custom_component.typing import WebSocketGenerator
+
+PLACEHOLDER_PATTERN = re.compile(r"\{([a-zA-Z0-9_]+)\}")
+
+
+def _flatten_json(data: dict[str, Any], prefix: str = "") -> dict[str, str]:
+    """Flatten nested translation dictionaries into dot-separated key paths."""
+    flattened: dict[str, str] = {}
+    for key, value in data.items():
+        full_key = f"{prefix}.{key}" if prefix else key
+        if isinstance(value, dict):
+            flattened.update(_flatten_json(value, full_key))
+        else:
+            flattened[full_key] = str(value)
+    return flattened
 
 
 async def test_services_websocket_unload_and_remove(
@@ -105,7 +125,7 @@ async def test_services_websocket_unload_and_remove(
     )
     assert entity_reg.async_get(east.entity_id).name is None  # type: ignore[union-attr]
 
-    # WebSocket nominal and error flows
+    # WebSocket nominal and translated error flows
     ws_client = await hass_ws_client(hass)
 
     await ws_client.send_json_auto_id({"type": WS_TYPE_PREVIEW})
@@ -123,7 +143,7 @@ async def test_services_websocket_unload_and_remove(
     assert ws_apply["success"] is True
     assert len(ws_apply["result"]["updated"]) == 2
 
-    # WS apply error on missing entity
+    # WS apply error on missing entity carries translation metadata
     await ws_client.send_json_auto_id(
         {
             "type": WS_TYPE_APPLY,
@@ -133,6 +153,8 @@ async def test_services_websocket_unload_and_remove(
     ws_apply_err = await ws_client.receive_json()
     assert ws_apply_err["success"] is False
     assert ws_apply_err["error"]["code"] == "apply_failed"
+    assert ws_apply_err["error"]["translation_domain"] == DOMAIN
+    assert ws_apply_err["error"]["translation_key"] == ERROR_ENTITY_NOT_FOUND
 
     # WS restore nominal + error on missing entity
     await ws_client.send_json_auto_id(
@@ -154,6 +176,7 @@ async def test_services_websocket_unload_and_remove(
     ws_restore_err = await ws_client.receive_json()
     assert ws_restore_err["success"] is False
     assert ws_restore_err["error"]["code"] == "restore_failed"
+    assert ws_restore_err["error"]["translation_key"] == ERROR_ENTITY_NOT_FOUND
 
     # Trigger an orphaned backup issue before unloading and removing entry
     entity_reg.async_remove(sinsts.entity_id)
@@ -161,7 +184,7 @@ async def test_services_websocket_unload_and_remove(
     issue_reg = ir.async_get(hass)
     assert issue_reg.async_get_issue(DOMAIN, ISSUE_ORPHANED_BACKUPS) is not None
 
-    # Unload config entry: services removed and WS commands return 'not_loaded'
+    # Unload config entry: services removed and WS commands return translated 'not_loaded'
     assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
     await hass.async_block_till_done()
 
@@ -174,6 +197,7 @@ async def test_services_websocket_unload_and_remove(
         unloaded_resp = await ws_client.receive_json()
         assert unloaded_resp["success"] is False
         assert unloaded_resp["error"]["code"] == "not_loaded"
+        assert unloaded_resp["error"]["translation_key"] == ERROR_NOT_LOADED
 
     # Remove config entry: cleans up Repair issues and backup storage
     await hass.config_entries.async_remove(mock_config_entry.entry_id)
@@ -208,3 +232,33 @@ async def test_static_path_idempotent_registration_across_reload(
         mock_http.async_register_static_paths.assert_awaited_once()
     finally:
         hass.http = original_http
+
+
+def test_backend_and_frontend_translations_parity() -> None:
+    """Ensure FR/EN translation files and Lovelace card i18n dictionaries are complete."""
+    component_dir = Path(__file__).resolve().parent.parent / "custom_components" / "friendly_namer"
+    strings_data = _flatten_json(
+        json.loads((component_dir / "strings.json").read_text(encoding="utf-8"))
+    )
+    en_data = _flatten_json(
+        json.loads((component_dir / "translations" / "en.json").read_text(encoding="utf-8"))
+    )
+    fr_data = _flatten_json(
+        json.loads((component_dir / "translations" / "fr.json").read_text(encoding="utf-8"))
+    )
+
+    assert set(strings_data) == set(en_data) == set(fr_data)
+    for key, base_text in strings_data.items():
+        assert fr_data[key].strip() != ""
+        assert en_data[key].strip() != ""
+        base_placeholders = set(PLACEHOLDER_PATTERN.findall(base_text))
+        en_placeholders = set(PLACEHOLDER_PATTERN.findall(en_data[key]))
+        fr_placeholders = set(PLACEHOLDER_PATTERN.findall(fr_data[key]))
+        assert base_placeholders == en_placeholders == fr_placeholders
+
+    card_js = (component_dir / "frontend" / FRONTEND_FILENAME).read_text(encoding="utf-8")
+    assert "this._statusLabel(item.status)" in card_js
+    assert ">\n                ${escapeHtml(item.status)}" not in card_js
+    assert "(pending)" not in card_js
+    assert "(applied)" not in card_js
+    assert "(customized)" not in card_js

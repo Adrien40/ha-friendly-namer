@@ -18,6 +18,7 @@ from .const import (
     ATTR_PROFILE,
     DATA_WS_REGISTERED,
     DOMAIN,
+    ERROR_NOT_LOADED,
     PROFILES,
     WS_TYPE_APPLY,
     WS_TYPE_PREVIEW,
@@ -35,13 +36,15 @@ def _get_loaded_engine(
     connection: ActiveConnection,
     msg_id: int,
 ) -> FriendlyNamerEngine | None:
-    """Return the active FriendlyNamerEngine or send a 'not_loaded' WS error."""
+    """Return the active FriendlyNamerEngine or send a translated 'not_loaded' WS error."""
     loaded_entries = hass.config_entries.async_loaded_entries(DOMAIN)
     if not loaded_entries:
         connection.send_error(
             msg_id,
             "not_loaded",
             "Friendly Namer integration is not loaded.",
+            translation_key=ERROR_NOT_LOADED,
+            translation_domain=DOMAIN,
         )
         return None
     engine: FriendlyNamerEngine = loaded_entries[0].runtime_data
@@ -111,7 +114,14 @@ async def websocket_apply(
             disable_unused=msg.get(ATTR_DISABLE_UNUSED),
         )
     except HomeAssistantError as err:
-        connection.send_error(msg_id, "apply_failed", str(err))
+        connection.send_error(
+            msg_id,
+            "apply_failed",
+            str(err),
+            translation_key=err.translation_key,
+            translation_domain=err.translation_domain,
+            translation_placeholders=err.translation_placeholders,
+        )
         return
     connection.send_result(msg_id, result)
 
@@ -138,6 +148,13 @@ async def websocket_restore(
             entity_ids=msg.get(ATTR_ENTITY_IDS),
         )
     except HomeAssistantError as err:
-        connection.send_error(msg_id, "restore_failed", str(err))
+        connection.send_error(
+            msg_id,
+            "restore_failed",
+            str(err),
+            translation_key=err.translation_key,
+            translation_domain=err.translation_domain,
+            translation_placeholders=err.translation_placeholders,
+        )
         return
     connection.send_result(msg_id, result)

@@ -1,4 +1,5 @@
 {
+  "title": "Friendly Namer",
   "config": {
     "step": {
       "user": {
@@ -79,7 +80,7 @@
         "lixee_zlinky_tic": "LiXee ZLinky_TIC (Enedis TIC)",
         "solaredge_modbus": "SolarEdge Modbus Multi",
         "zigbee2mqtt_generic": "Zigbee2MQTT / ZHA multi-channel",
-        "custom_rules": "Custom regex rules only"
+        "custom_rules": "Custom rules only"
       }
     },
     "naming_style": {
@@ -121,7 +122,7 @@
         },
         "overrides": {
           "name": "Manual overrides",
-          "description": "Optional mapping of entity_id to custom friendly name overriding the profile proposal."
+          "description": "Optional mapping of entity ID to custom friendly name overriding the profile proposal."
         },
         "profile": {
           "name": "Profile",
@@ -153,6 +154,9 @@
   "exceptions": {
     "entity_not_found": {
       "message": "Entity '{entity_id}' was not found in the Home Assistant Entity Registry."
+    },
+    "integration_not_loaded": {
+      "message": "Friendly Namer integration is not loaded."
     }
   }
 }
