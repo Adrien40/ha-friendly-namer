@@ -12,6 +12,11 @@ preview:
             - "solaredge_modbus"
             - "zigbee2mqtt_generic"
             - "custom_rules"
+    name_prefix:
+      required: false
+      example: "ZLinky TIC"
+      selector:
+        text:
     disable_unused:
       required: false
       example: false
@@ -31,7 +36,7 @@ apply:
     overrides:
       required: false
       example:
-        sensor.zlinky_tic_east: "Index soutiré principal (EAST)"
+        sensor.zlinky_tic_east: "Énergie soutirée maison"
       selector:
         object:
     profile:
@@ -46,6 +51,11 @@ apply:
             - "solaredge_modbus"
             - "zigbee2mqtt_generic"
             - "custom_rules"
+    name_prefix:
+      required: false
+      example: "ZLinky TIC"
+      selector:
+        text:
     disable_unused:
       required: false
       example: false

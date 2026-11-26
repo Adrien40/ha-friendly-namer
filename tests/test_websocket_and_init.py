@@ -258,6 +258,9 @@ def test_backend_and_frontend_translations_parity() -> None:
 
     card_js = (component_dir / "frontend" / FRONTEND_FILENAME).read_text(encoding="utf-8")
     assert "this._statusLabel(item.status)" in card_js
+    assert "friendly-namer-card-editor" in card_js
+    assert "getConfigElement()" in card_js
+    assert "columns: 24" in card_js
     assert ">\n                ${escapeHtml(item.status)}" not in card_js
     assert "(pending)" not in card_js
     assert "(applied)" not in card_js

@@ -7,15 +7,9 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import (
-    device_registry as dr,
-)
-from homeassistant.helpers import (
-    entity_registry as er,
-)
-from homeassistant.helpers import (
-    issue_registry as ir,
-)
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -23,12 +17,14 @@ from .const import (
     CONF_CUSTOM_RULES,
     CONF_DISABLE_UNUSED,
     CONF_LANGUAGE,
+    CONF_NAME_PREFIX,
     CONF_NAMING_STYLE,
     CONF_PROFILE,
     CONTRACT_UNKNOWN,
     DEFAULT_CUSTOM_RULES,
     DEFAULT_DISABLE_UNUSED,
     DEFAULT_LANGUAGE,
+    DEFAULT_NAME_PREFIX,
     DEFAULT_NAMING_STYLE,
     DEFAULT_PROFILE,
     DOMAIN,
@@ -91,6 +87,11 @@ class FriendlyNamerEngine:
     def language(self) -> str:
         """Return the configured naming language."""
         return str(self.config.get(CONF_LANGUAGE, DEFAULT_LANGUAGE))
+
+    @property
+    def name_prefix(self) -> str:
+        """Return the optional configured friendly-name prefix."""
+        return str(self.config.get(CONF_NAME_PREFIX, DEFAULT_NAME_PREFIX))
 
     @property
     def disable_unused(self) -> bool:
@@ -211,6 +212,7 @@ class FriendlyNamerEngine:
         self,
         *,
         profile: str,
+        name_prefix: str,
         disable_unused: bool,
     ) -> tuple[list[EntityPreviewItem], dict[str, EntityMatchProposal]]:
         """Build preview items and raw match proposals across the entity registry."""
@@ -241,6 +243,7 @@ class FriendlyNamerEngine:
                 profile=profile,
                 naming_style=naming_style,
                 language=language,
+                name_prefix=name_prefix,
                 tic_contract=tic_contract,
                 is_three_phase=is_three_phase,
                 custom_rules=custom_rules,
@@ -293,17 +296,20 @@ class FriendlyNamerEngine:
         self,
         *,
         profile: str | None = None,
+        name_prefix: str | None = None,
         disable_unused: bool | None = None,
     ) -> dict[str, Any]:
         """Generate a structured preview of proposed friendly-name changes."""
         async with self._lock:
             effective_profile = profile if profile is not None else self.active_profile
+            effective_prefix = name_prefix if name_prefix is not None else self.name_prefix
             effective_disable = (
                 disable_unused if disable_unused is not None else self.disable_unused
             )
             orphaned = self._sync_orphaned_backups_issue()
             items, _ = self._collect_proposals(
                 profile=effective_profile,
+                name_prefix=effective_prefix,
                 disable_unused=effective_disable,
             )
             serialized_items = [item.to_dict() for item in items]
@@ -323,6 +329,7 @@ class FriendlyNamerEngine:
                     CONF_PROFILE: effective_profile,
                     CONF_NAMING_STYLE: self.naming_style,
                     CONF_LANGUAGE: self.language,
+                    CONF_NAME_PREFIX: effective_prefix,
                     CONF_DISABLE_UNUSED: effective_disable,
                 },
             }
@@ -413,6 +420,7 @@ class FriendlyNamerEngine:
         entity_ids: Sequence[str] | None = None,
         overrides: Mapping[str, str] | None = None,
         profile: str | None = None,
+        name_prefix: str | None = None,
         disable_unused: bool | None = None,
     ) -> dict[str, Any]:
         """Apply friendly-name proposals and optional manual overrides."""
@@ -422,11 +430,13 @@ class FriendlyNamerEngine:
             self._validate_requested_entities(entity_reg, entity_ids)
 
             effective_profile = profile if profile is not None else self.active_profile
+            effective_prefix = name_prefix if name_prefix is not None else self.name_prefix
             effective_disable = (
                 disable_unused if disable_unused is not None else self.disable_unused
             )
             _, proposals = self._collect_proposals(
                 profile=effective_profile,
+                name_prefix=effective_prefix,
                 disable_unused=effective_disable,
             )
 

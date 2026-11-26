@@ -16,6 +16,7 @@ from homeassistant.helpers.storage import Store
 from .const import (
     ATTR_DISABLE_UNUSED,
     ATTR_ENTITY_IDS,
+    ATTR_NAME_PREFIX,
     ATTR_OVERRIDES,
     ATTR_PROFILE,
     DATA_STATIC_PATH_REGISTERED,
@@ -43,6 +44,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PREVIEW_SERVICE_SCHEMA = vol.Schema(
     {
         vol.Optional(ATTR_PROFILE): vol.In(PROFILES),
+        vol.Optional(ATTR_NAME_PREFIX): cv.string,
         vol.Optional(ATTR_DISABLE_UNUSED): cv.boolean,
     }
 )
@@ -52,6 +54,7 @@ APPLY_SERVICE_SCHEMA = vol.Schema(
         vol.Optional(ATTR_ENTITY_IDS): vol.All(cv.ensure_list, [cv.entity_id]),
         vol.Optional(ATTR_OVERRIDES): {cv.entity_id: cv.string},
         vol.Optional(ATTR_PROFILE): vol.In(PROFILES),
+        vol.Optional(ATTR_NAME_PREFIX): cv.string,
         vol.Optional(ATTR_DISABLE_UNUSED): cv.boolean,
     }
 )
@@ -109,6 +112,7 @@ def _async_register_services(hass: HomeAssistant, engine: FriendlyNamerEngine) -
     async def handle_preview(call: ServiceCall) -> ServiceResponse:
         return await engine.async_preview(
             profile=call.data.get(ATTR_PROFILE),
+            name_prefix=call.data.get(ATTR_NAME_PREFIX),
             disable_unused=call.data.get(ATTR_DISABLE_UNUSED),
         )
 
@@ -117,6 +121,7 @@ def _async_register_services(hass: HomeAssistant, engine: FriendlyNamerEngine) -
             entity_ids=call.data.get(ATTR_ENTITY_IDS),
             overrides=call.data.get(ATTR_OVERRIDES),
             profile=call.data.get(ATTR_PROFILE),
+            name_prefix=call.data.get(ATTR_NAME_PREFIX),
             disable_unused=call.data.get(ATTR_DISABLE_UNUSED),
         )
 

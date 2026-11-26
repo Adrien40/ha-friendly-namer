@@ -14,6 +14,7 @@ from homeassistant.helpers import config_validation as cv
 from .const import (
     ATTR_DISABLE_UNUSED,
     ATTR_ENTITY_IDS,
+    ATTR_NAME_PREFIX,
     ATTR_OVERRIDES,
     ATTR_PROFILE,
     DATA_WS_REGISTERED,
@@ -66,6 +67,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     {
         vol.Required("type"): WS_TYPE_PREVIEW,
         vol.Optional(ATTR_PROFILE): vol.In(PROFILES),
+        vol.Optional(ATTR_NAME_PREFIX): cv.string,
         vol.Optional(ATTR_DISABLE_UNUSED): cv.boolean,
     }
 )
@@ -81,6 +83,7 @@ async def websocket_preview(
         return
     result = await engine.async_preview(
         profile=msg.get(ATTR_PROFILE),
+        name_prefix=msg.get(ATTR_NAME_PREFIX),
         disable_unused=msg.get(ATTR_DISABLE_UNUSED),
     )
     connection.send_result(int(msg["id"]), result)
@@ -92,6 +95,7 @@ async def websocket_preview(
         vol.Optional(ATTR_ENTITY_IDS): vol.All(cv.ensure_list, [cv.entity_id]),
         vol.Optional(ATTR_OVERRIDES): {cv.entity_id: cv.string},
         vol.Optional(ATTR_PROFILE): vol.In(PROFILES),
+        vol.Optional(ATTR_NAME_PREFIX): cv.string,
         vol.Optional(ATTR_DISABLE_UNUSED): cv.boolean,
     }
 )
@@ -111,6 +115,7 @@ async def websocket_apply(
             entity_ids=msg.get(ATTR_ENTITY_IDS),
             overrides=msg.get(ATTR_OVERRIDES),
             profile=msg.get(ATTR_PROFILE),
+            name_prefix=msg.get(ATTR_NAME_PREFIX),
             disable_unused=msg.get(ATTR_DISABLE_UNUSED),
         )
     except HomeAssistantError as err:

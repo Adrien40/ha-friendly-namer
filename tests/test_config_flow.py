@@ -11,6 +11,7 @@ from custom_components.friendly_namer.const import (
     CONF_CUSTOM_RULES,
     CONF_DISABLE_UNUSED,
     CONF_LANGUAGE,
+    CONF_NAME_PREFIX,
     CONF_NAMING_STYLE,
     CONF_PROFILE,
     DOMAIN,
@@ -44,8 +45,9 @@ async def test_user_flow_creates_entry(hass: HomeAssistant) -> None:
         result["flow_id"],
         {
             CONF_PROFILE: PROFILE_ALL,
-            CONF_NAMING_STYLE: STYLE_DESCRIPTIVE_WITH_CODE,
+            CONF_NAMING_STYLE: STYLE_HUMAN_ONLY,
             CONF_LANGUAGE: LANG_FR,
+            CONF_NAME_PREFIX: "  ZLinky TIC  ",
             CONF_DISABLE_UNUSED: False,
             CONF_CUSTOM_RULES: "# Ignore comment\n^Temp (\\d+)$ => Sonde \\1",
         },
@@ -54,8 +56,9 @@ async def test_user_flow_creates_entry(hass: HomeAssistant) -> None:
     assert create_result["title"] == NAME
     assert create_result["data"] == {
         CONF_PROFILE: PROFILE_ALL,
-        CONF_NAMING_STYLE: STYLE_DESCRIPTIVE_WITH_CODE,
+        CONF_NAMING_STYLE: STYLE_HUMAN_ONLY,
         CONF_LANGUAGE: LANG_FR,
+        CONF_NAME_PREFIX: "ZLinky TIC",
         CONF_DISABLE_UNUSED: False,
         CONF_CUSTOM_RULES: "# Ignore comment\n^Temp (\\d+)$ => Sonde \\1",
     }
@@ -88,8 +91,9 @@ async def test_user_flow_invalid_regex_recovery(hass: HomeAssistant) -> None:
         result["flow_id"],
         {
             CONF_PROFILE: PROFILE_ALL,
-            CONF_NAMING_STYLE: STYLE_DESCRIPTIVE_WITH_CODE,
+            CONF_NAMING_STYLE: STYLE_HUMAN_ONLY,
             CONF_LANGUAGE: LANG_FR,
+            CONF_NAME_PREFIX: "",
             CONF_DISABLE_UNUSED: False,
             CONF_CUSTOM_RULES: "[unclosed_group => Valid replacement",
         },
@@ -103,6 +107,7 @@ async def test_user_flow_invalid_regex_recovery(hass: HomeAssistant) -> None:
             CONF_PROFILE: PROFILE_LIXEE_ZLINKY_TIC,
             CONF_NAMING_STYLE: STYLE_HUMAN_ONLY,
             CONF_LANGUAGE: LANG_EN,
+            CONF_NAME_PREFIX: "",
             CONF_DISABLE_UNUSED: True,
             CONF_CUSTOM_RULES: "",
         },
@@ -134,6 +139,7 @@ async def test_reconfigure_flow_updates_entry_and_clears_options(
             CONF_PROFILE: PROFILE_ALL,
             CONF_NAMING_STYLE: STYLE_COMPACT_WITH_CODE,
             CONF_LANGUAGE: LANG_EN,
+            CONF_NAME_PREFIX: "",
             CONF_DISABLE_UNUSED: True,
             CONF_CUSTOM_RULES: "missing_separator_line",
         },
@@ -147,6 +153,7 @@ async def test_reconfigure_flow_updates_entry_and_clears_options(
             CONF_PROFILE: PROFILE_LIXEE_ZLINKY_TIC,
             CONF_NAMING_STYLE: STYLE_COMPACT_WITH_CODE,
             CONF_LANGUAGE: LANG_EN,
+            CONF_NAME_PREFIX: "{device} -",
             CONF_DISABLE_UNUSED: True,
             CONF_CUSTOM_RULES: "",
         },
@@ -158,6 +165,7 @@ async def test_reconfigure_flow_updates_entry_and_clears_options(
     assert mock_config_entry.options == {}
     assert mock_config_entry.data[CONF_LANGUAGE] == LANG_EN
     assert mock_config_entry.runtime_data.naming_style == STYLE_COMPACT_WITH_CODE
+    assert mock_config_entry.runtime_data.name_prefix == "{device} -"
 
     # Exercise reconfigure again when options are already empty.
     second_init = await mock_config_entry.start_reconfigure_flow(hass)
@@ -167,6 +175,7 @@ async def test_reconfigure_flow_updates_entry_and_clears_options(
             CONF_PROFILE: PROFILE_ALL,
             CONF_NAMING_STYLE: STYLE_DESCRIPTIVE_WITH_CODE,
             CONF_LANGUAGE: LANG_FR,
+            CONF_NAME_PREFIX: "",
             CONF_DISABLE_UNUSED: False,
             CONF_CUSTOM_RULES: "",
         },
@@ -194,6 +203,7 @@ async def test_options_flow_validation_and_hot_reload(
             CONF_PROFILE: PROFILE_ALL,
             CONF_NAMING_STYLE: STYLE_HUMAN_ONLY,
             CONF_LANGUAGE: LANG_EN,
+            CONF_NAME_PREFIX: "",
             CONF_DISABLE_UNUSED: True,
             CONF_CUSTOM_RULES: "=> missing pattern",
         },
@@ -207,6 +217,7 @@ async def test_options_flow_validation_and_hot_reload(
             CONF_PROFILE: PROFILE_ALL,
             CONF_NAMING_STYLE: STYLE_HUMAN_ONLY,
             CONF_LANGUAGE: LANG_EN,
+            CONF_NAME_PREFIX: "Home",
             CONF_DISABLE_UNUSED: True,
             CONF_CUSTOM_RULES: "^esp_(\\w+)$ => ESP \\1",
         },
@@ -217,5 +228,6 @@ async def test_options_flow_validation_and_hot_reload(
     engine = mock_config_entry.runtime_data
     assert engine.naming_style == STYLE_HUMAN_ONLY
     assert engine.language == LANG_EN
+    assert engine.name_prefix == "Home"
     assert engine.disable_unused is True
     assert len(engine.compiled_custom_rules) == 1

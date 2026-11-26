@@ -6,21 +6,16 @@ from typing import TYPE_CHECKING
 
 import pytest
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import (
-    device_registry as dr,
-)
-from homeassistant.helpers import (
-    entity_registry as er,
-)
-from homeassistant.helpers import (
-    issue_registry as ir,
-)
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.friendly_namer.const import (
     CONF_CUSTOM_RULES,
     CONF_DISABLE_UNUSED,
     CONF_LANGUAGE,
+    CONF_NAME_PREFIX,
     CONF_NAMING_STYLE,
     CONF_PROFILE,
     CONTRACT_BASE,
@@ -48,6 +43,7 @@ from custom_components.friendly_namer.engine import FriendlyNamerEngine
 from custom_components.friendly_namer.models import EntityBackupRecord, RegisterDefinition
 from custom_components.friendly_namer.profiles import (
     CustomRuleValidationError,
+    apply_name_prefix,
     classify_tic_contract,
     compile_custom_rules,
     extract_object_id,
@@ -66,14 +62,16 @@ def test_models_formatting_and_backup_serialization() -> None:
     """Test RegisterDefinition styles/languages and EntityBackupRecord round-trip."""
     east = RegisterDefinition(
         code="EAST",
-        descriptive_fr="Index soutiré total",
+        descriptive_fr="Énergie soutirée totale",
         descriptive_en="Total imported energy",
         compact_fr="Soutirage total",
         compact_en="Total import",
     )
-    assert east.format_name(STYLE_DESCRIPTIVE_WITH_CODE, LANG_FR) == "Index soutiré total (EAST)"
+    assert (
+        east.format_name(STYLE_DESCRIPTIVE_WITH_CODE, LANG_FR) == "Énergie soutirée totale (EAST)"
+    )
     assert east.format_name(STYLE_DESCRIPTIVE_WITH_CODE, LANG_EN) == "Total imported energy (EAST)"
-    assert east.format_name(STYLE_HUMAN_ONLY, LANG_FR) == "Index soutiré total"
+    assert east.format_name(STYLE_HUMAN_ONLY, LANG_FR) == "Énergie soutirée totale"
     assert east.format_name(STYLE_HUMAN_ONLY, LANG_EN) == "Total imported energy"
     assert east.format_name(STYLE_COMPACT_WITH_CODE, LANG_FR) == "Soutirage total (EAST)"
     assert east.format_name(STYLE_COMPACT_WITH_CODE, LANG_EN) == "Total import (EAST)"
@@ -106,13 +104,18 @@ def test_models_formatting_and_backup_serialization() -> None:
     assert restored == record_full
 
 
-def test_profile_helpers_and_custom_rule_validation() -> None:
-    """Test suffix extraction, TIC contract classification, and regex compilation."""
+def test_profile_helpers_prefix_and_custom_rule_validation() -> None:
+    """Test suffix extraction, prefix formatting, TIC contracts, and regex compilation."""
     assert extract_object_id("sensor.Compteur_Linky_EAST") == "compteur_linky_east"
     assert extract_object_id("standalone_object") == "standalone_object"
     assert match_register_suffix("east", ("east",)) == "east"
     assert match_register_suffix("zlinky_smaxsn_1", ("smaxsn_1", "smaxsn")) == "smaxsn_1"
     assert match_register_suffix("zlinky_linkquality", ("east", "sinsts")) is None
+
+    # Static and {device} prefix handling
+    assert apply_name_prefix("Tarif en cours", "", None) == "Tarif en cours"
+    assert apply_name_prefix("Tarif en cours", "ZLinky TIC", None) == "ZLinky TIC Tarif en cours"
+    assert apply_name_prefix("Tarif en cours", "{device} -", None) == "Tarif en cours"
 
     assert classify_tic_contract(["unknown", "unavailable", "", "BASE"]) == CONTRACT_BASE
     assert classify_tic_contract(["HPHC"]) == CONTRACT_HPHC
@@ -142,7 +145,7 @@ def test_profile_helpers_and_custom_rule_validation() -> None:
 
 
 async def test_all_profiles_matching_and_edge_cases(hass: HomeAssistant) -> None:
-    """Test ZLinky, SolarEdge, Zigbee2MQTT, and custom rules matching branches."""
+    """Test ZLinky, SolarEdge, Zigbee2MQTT, prefixes, and custom rules matching branches."""
     source_entry = MockConfigEntry(domain="mqtt", title="MQTT")
     source_entry.add_to_hass(hass)
     device_reg = dr.async_get(hass)
@@ -153,6 +156,7 @@ async def test_all_profiles_matching_and_edge_cases(hass: HomeAssistant) -> None
         identifiers={("mqtt", "zl_dev")},
         manufacturer="LiXee",
         model="ZLinky_TIC",
+        name="Linky Salon",
     )
     generic_dev = device_reg.async_get_or_create(
         config_entry_id=source_entry.entry_id,
@@ -172,6 +176,8 @@ async def test_all_profiles_matching_and_edge_cases(hass: HomeAssistant) -> None
         manufacturer="Aqara",
         model="Relay",
     )
+
+    assert apply_name_prefix("Version TIC", "{device} -", zlinky_dev) == "Linky Salon - Version TIC"
 
     easf01 = entity_reg.async_get_or_create(
         "sensor",
@@ -210,7 +216,7 @@ async def test_all_profiles_matching_and_edge_cases(hass: HomeAssistant) -> None
         easf02,
         zlinky_dev,
         profile=PROFILE_LIXEE_ZLINKY_TIC,
-        naming_style=STYLE_DESCRIPTIVE_WITH_CODE,
+        naming_style=STYLE_HUMAN_ONLY,
         language=LANG_FR,
         tic_contract=CONTRACT_BASE,
         is_three_phase=False,
@@ -222,7 +228,7 @@ async def test_all_profiles_matching_and_edge_cases(hass: HomeAssistant) -> None
         easf02,
         zlinky_dev,
         profile=PROFILE_LIXEE_ZLINKY_TIC,
-        naming_style=STYLE_DESCRIPTIVE_WITH_CODE,
+        naming_style=STYLE_HUMAN_ONLY,
         language=LANG_FR,
         tic_contract=CONTRACT_BASE,
         is_three_phase=True,
@@ -230,17 +236,17 @@ async def test_all_profiles_matching_and_edge_cases(hass: HomeAssistant) -> None
     assert prop_base_3p is not None
     assert prop_base_3p.unused_register is False
 
-    # Base, HP/HC, and Tempo contract label adaptation on EASF01 / EASF02
+    # Base, HP/HC, and Tempo contract label adaptation on EASF01
     assert (
         match_entity_proposal(
             easf01,
             zlinky_dev,
             profile=PROFILE_LIXEE_ZLINKY_TIC,
-            naming_style=STYLE_DESCRIPTIVE_WITH_CODE,
+            naming_style=STYLE_HUMAN_ONLY,
             language=LANG_FR,
             tic_contract=CONTRACT_BASE,
         ).proposed_name  # type: ignore[union-attr]
-        == "Index option Base (EASF01)"
+        == "Index Base"
     )
     assert (
         match_entity_proposal(
@@ -258,24 +264,24 @@ async def test_all_profiles_matching_and_edge_cases(hass: HomeAssistant) -> None
             easf01,
             zlinky_dev,
             profile=PROFILE_LIXEE_ZLINKY_TIC,
-            naming_style=STYLE_DESCRIPTIVE_WITH_CODE,
+            naming_style=STYLE_HUMAN_ONLY,
             language=LANG_FR,
             tic_contract=CONTRACT_TEMPO,
         ).proposed_name  # type: ignore[union-attr]
-        == "Index Tempo Heures Creuses Bleu (EASF01)"
+        == "Index Tempo HC Bleu"
     )
     assert (
         match_entity_proposal(
             zl_unknown,
             zlinky_dev,
             profile=PROFILE_LIXEE_ZLINKY_TIC,
-            naming_style=STYLE_DESCRIPTIVE_WITH_CODE,
+            naming_style=STYLE_HUMAN_ONLY,
             language=LANG_FR,
         )
         is None
     )
 
-    # SolarEdge detection branches (platform, device, object_id, unknown suffix)
+    # SolarEdge detection branches
     se_by_dev = entity_reg.async_get_or_create(
         "sensor",
         "modbus",
@@ -308,14 +314,14 @@ async def test_all_profiles_matching_and_edge_cases(hass: HomeAssistant) -> None
             naming_style=STYLE_DESCRIPTIVE_WITH_CODE,
             language=LANG_EN,
         ).proposed_name  # type: ignore[union-attr]
-        == "Inverter DC input power (DC_POWER)"
+        == "DC power (DC_POWER)"
     )
     assert (
         match_entity_proposal(
             se_unknown,
             None,
             profile=PROFILE_SOLAREDGE_MODBUS,
-            naming_style=STYLE_DESCRIPTIVE_WITH_CODE,
+            naming_style=STYLE_HUMAN_ONLY,
             language=LANG_EN,
         )
         is None
@@ -367,7 +373,7 @@ async def test_all_profiles_matching_and_edge_cases(hass: HomeAssistant) -> None
             z2m_unknown,
             None,
             profile=PROFILE_ZIGBEE2MQTT_GENERIC,
-            naming_style=STYLE_DESCRIPTIVE_WITH_CODE,
+            naming_style=STYLE_HUMAN_ONLY,
             language=LANG_FR,
         )
         is None
@@ -386,10 +392,11 @@ async def test_all_profiles_matching_and_edge_cases(hass: HomeAssistant) -> None
         profile=PROFILE_CUSTOM_RULES,
         naming_style=STYLE_HUMAN_ONLY,
         language=LANG_FR,
+        name_prefix="ESP",
         custom_rules=custom_compiled,
     )
     assert matched_name is not None
-    assert matched_name.proposed_name == "Carte Sonde 2"
+    assert matched_name.proposed_name == "ESP Carte Sonde 2"
 
     matched_id = match_entity_proposal(
         esp_alone,
@@ -412,7 +419,6 @@ async def test_all_profiles_matching_and_edge_cases(hass: HomeAssistant) -> None
     )
     assert unmatched_custom is None
 
-    # Unknown profile or empty custom_rules returns None
     assert (
         match_entity_proposal(
             esp_alone,
@@ -437,7 +443,7 @@ async def test_all_profiles_matching_and_edge_cases(hass: HomeAssistant) -> None
     )
     assert priority_match is not None
     assert priority_match.profile == PROFILE_LIXEE_ZLINKY_TIC
-    assert priority_match.proposed_name == "Index option Base"
+    assert priority_match.proposed_name == "Index Base"
 
 
 async def test_engine_lifecycle_backups_overrides_orphans_and_errors(
@@ -453,8 +459,9 @@ async def test_engine_lifecycle_backups_overrides_orphans_and_errors(
         unique_id=DOMAIN,
         data={
             CONF_PROFILE: PROFILE_ALL,
-            CONF_NAMING_STYLE: STYLE_DESCRIPTIVE_WITH_CODE,
+            CONF_NAMING_STYLE: STYLE_HUMAN_ONLY,
             CONF_LANGUAGE: LANG_FR,
+            CONF_NAME_PREFIX: "",
             CONF_DISABLE_UNUSED: False,
             CONF_CUSTOM_RULES: "",
         },
@@ -540,7 +547,6 @@ async def test_engine_lifecycle_backups_overrides_orphans_and_errors(
     hass.states.async_set("sensor.zlinky_3p_current_tarif", "BASE")
     hass.states.async_set("sensor.zlinky_3p_urms2", "232.4")
 
-    # Unmatched entity to test explicit non-matching target handling
     unmatched = entity_reg.async_get_or_create(
         "sensor",
         "esphome",
@@ -553,13 +559,19 @@ async def test_engine_lifecycle_backups_overrides_orphans_and_errors(
     await hass.async_block_till_done()
     engine = entry.runtime_data
 
-    # Initial preview: all matched items are pending, zero backups
+    # Initial preview: human-only clean labels without technical codes
     preview = await engine.async_preview(disable_unused=True)
     by_id = {item["entity_id"]: item for item in preview["items"]}
-    assert by_id[east.entity_id]["proposed_name"] == "Index soutiré total (EAST)"
+    assert by_id[east.entity_id]["proposed_name"] == "Énergie soutirée totale"
+    assert by_id["sensor.zlinky_tic_current_tarif"]["proposed_name"] == "Option tarifaire"
     assert by_id[east.entity_id]["status"] == STATUS_PENDING
     assert by_id[easf02.entity_id]["proposed_disable"] is True
     assert by_id[erq1_pre_disabled.entity_id]["proposed_disable"] is False
+
+    # Preview with runtime name_prefix override
+    prefixed_preview = await engine.async_preview(name_prefix="ZLinky TIC")
+    prefixed_by_id = {item["entity_id"]: item for item in prefixed_preview["items"]}
+    assert prefixed_by_id[east.entity_id]["proposed_name"] == "ZLinky TIC Énergie soutirée totale"
 
     # Error handling when applying to unknown entity_id or override
     with pytest.raises(HomeAssistantError) as err_missing_apply:
@@ -596,7 +608,7 @@ async def test_engine_lifecycle_backups_overrides_orphans_and_errors(
     first_backup = engine.backups[east.entity_id]
     assert first_backup.original_name is None
 
-    # Re-applying identical proposal is an idempotent no-op (backups_dirty False)
+    # Re-applying identical proposal is an idempotent no-op
     noop_res = await engine.async_apply(entity_ids=[east.entity_id])
     assert noop_res["updated"] == []
 
@@ -613,7 +625,7 @@ async def test_engine_lifecycle_backups_overrides_orphans_and_errors(
     assert after_by_id[east.entity_id]["status"] == STATUS_CUSTOMIZED
     assert after_by_id[easf02.entity_id]["status"] == STATUS_APPLIED
 
-    # Full apply (entity_ids=None) updates remaining matched entities
+    # Full apply updates remaining matched entities
     full_apply = await engine.async_apply()
     assert "sensor.zlinky_tic_current_tarif" in full_apply["updated"]
 

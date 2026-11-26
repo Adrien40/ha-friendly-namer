@@ -9,31 +9,35 @@
           "profile": "Profil actif",
           "naming_style": "Style de nommage",
           "language": "Langue des libellés",
+          "name_prefix": "Préfixe optionnel des noms",
           "disable_unused": "Proposer la désactivation des registres inutilisés",
           "custom_rules": "Règles personnalisées (expressions régulières)"
         },
         "data_description": {
           "profile": "Choisissez un profil matériel spécialisé ou combinez tous les profils par ordre de priorité.",
-          "naming_style": "Format appliqué aux noms conviviaux générés.",
+          "naming_style": "Format appliqué aux noms conviviaux générés (libellé simple sans code technique par défaut).",
           "language": "Langue utilisée pour générer les noms conviviaux des entités.",
+          "name_prefix": "Texte ajouté devant chaque nom généré (par ex. « ZLinky TIC » ou « {device} - »). Laissez vide pour garder un nom court propre.",
           "disable_unused": "Marque les registres inutilisés (par exemple les index tarifaires inactifs en contrat Base monophasé) pour désactivation lors de l'application.",
           "custom_rules": "Une règle par ligne au format « motif_regex => remplacement ». Les lignes commençant par « # » sont ignorées."
         }
       },
       "reconfigure": {
         "title": "Reconfigurer Friendly Namer",
-        "description": "Modifiez le profil actif, le style de nommage, la langue des libellés et vos règles d'expressions régulières personnalisées.",
+        "description": "Modifiez le profil actif, le style de nommage, la langue, le préfixe optionnel et vos règles personnalisées.",
         "data": {
           "profile": "Profil actif",
           "naming_style": "Style de nommage",
           "language": "Langue des libellés",
+          "name_prefix": "Préfixe optionnel des noms",
           "disable_unused": "Proposer la désactivation des registres inutilisés",
           "custom_rules": "Règles personnalisées (expressions régulières)"
         },
         "data_description": {
           "profile": "Choisissez un profil matériel spécialisé ou combinez tous les profils par ordre de priorité.",
-          "naming_style": "Format appliqué aux noms conviviaux générés.",
+          "naming_style": "Format appliqué aux noms conviviaux générés (libellé simple sans code technique par défaut).",
           "language": "Langue utilisée pour générer les noms conviviaux des entités.",
+          "name_prefix": "Texte ajouté devant chaque nom généré (par ex. « ZLinky TIC » ou « {device} - »). Laissez vide pour garder un nom court propre.",
           "disable_unused": "Marque les registres inutilisés (par exemple les index tarifaires inactifs en contrat Base monophasé) pour désactivation lors de l'application.",
           "custom_rules": "Une règle par ligne au format « motif_regex => remplacement ». Les lignes commençant par « # » sont ignorées."
         }
@@ -52,18 +56,20 @@
     "step": {
       "init": {
         "title": "Options de Friendly Namer",
-        "description": "Ajustez à chaud vos préférences de nommage et vos règles personnalisées. Les sauvegardes existantes sont intégralement conservées.",
+        "description": "Ajustez à chaud vos préférences de nommage, le préfixe optionnel et vos règles personnalisées. Les sauvegardes existantes sont intégralement conservées.",
         "data": {
           "profile": "Profil actif",
           "naming_style": "Style de nommage",
           "language": "Langue des libellés",
+          "name_prefix": "Préfixe optionnel des noms",
           "disable_unused": "Proposer la désactivation des registres inutilisés",
           "custom_rules": "Règles personnalisées (expressions régulières)"
         },
         "data_description": {
           "profile": "Choisissez un profil matériel spécialisé ou combinez tous les profils par ordre de priorité.",
-          "naming_style": "Format appliqué aux noms conviviaux générés.",
+          "naming_style": "Format appliqué aux noms conviviaux générés (libellé simple sans code technique par défaut).",
           "language": "Langue utilisée pour générer les noms conviviaux des entités.",
+          "name_prefix": "Texte ajouté devant chaque nom généré (par ex. « ZLinky TIC » ou « {device} - »). Laissez vide pour garder un nom court propre.",
           "disable_unused": "Marque les registres inutilisés (par exemple les index tarifaires inactifs en contrat Base monophasé) pour désactivation lors de l'application.",
           "custom_rules": "Une règle par ligne au format « motif_regex => remplacement ». Les lignes commençant par « # » sont ignorées."
         }
@@ -77,7 +83,7 @@
     "profile": {
       "options": {
         "all": "Tous les profils actifs (recommandé)",
-        "lixee_zlinky_tic": "LiXee ZLinky_TIC (Télé-information Enedis)",
+        "lixee_zlinky_tic": "LiXee ZLinky_TIC (compteur Linky TIC)",
         "solaredge_modbus": "SolarEdge Modbus Multi",
         "zigbee2mqtt_generic": "Zigbee2MQTT / ZHA multi-canaux",
         "custom_rules": "Règles personnalisées uniquement"
@@ -85,9 +91,9 @@
     },
     "naming_style": {
       "options": {
-        "descriptive_with_code": "Descriptif avec code registre — Index soutiré total (EAST)",
-        "human_only": "Libellé humain seul — Index soutiré total",
-        "compact_with_code": "Compact avec code registre — Soutirage total (EAST)"
+        "human_only": "Simple sans code (recommandé) — Tarif en cours",
+        "descriptive_with_code": "Complet avec code — Tarif en cours (LTARF)",
+        "compact_with_code": "Court avec code — Soutirage total (EAST)"
       }
     },
     "language": {
@@ -105,6 +111,10 @@
         "profile": {
           "name": "Profil",
           "description": "Surcharge optionnelle du profil à utiliser pour cette prévisualisation."
+        },
+        "name_prefix": {
+          "name": "Préfixe des noms",
+          "description": "Préfixe optionnel ajouté devant les noms proposés."
         },
         "disable_unused": {
           "name": "Désactiver les registres inutilisés",
@@ -127,6 +137,10 @@
         "profile": {
           "name": "Profil",
           "description": "Surcharge optionnelle du profil utilisé pour calculer les propositions."
+        },
+        "name_prefix": {
+          "name": "Préfixe des noms",
+          "description": "Préfixe optionnel ajouté devant les noms appliqués."
         },
         "disable_unused": {
           "name": "Désactiver les registres inutilisés",

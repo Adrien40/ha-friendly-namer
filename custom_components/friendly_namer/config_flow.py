@@ -20,11 +20,13 @@ from .const import (
     CONF_CUSTOM_RULES,
     CONF_DISABLE_UNUSED,
     CONF_LANGUAGE,
+    CONF_NAME_PREFIX,
     CONF_NAMING_STYLE,
     CONF_PROFILE,
     DEFAULT_CUSTOM_RULES,
     DEFAULT_DISABLE_UNUSED,
     DEFAULT_LANGUAGE,
+    DEFAULT_NAME_PREFIX,
     DEFAULT_NAMING_STYLE,
     DEFAULT_PROFILE,
     DOMAIN,
@@ -74,6 +76,10 @@ def _build_settings_schema(defaults: Mapping[str, Any]) -> vol.Schema:
                     translation_key=CONF_LANGUAGE,
                 )
             ),
+            vol.Optional(
+                CONF_NAME_PREFIX,
+                default=defaults.get(CONF_NAME_PREFIX, DEFAULT_NAME_PREFIX),
+            ): TextSelector(),
             vol.Required(
                 CONF_DISABLE_UNUSED,
                 default=defaults.get(CONF_DISABLE_UNUSED, DEFAULT_DISABLE_UNUSED),
@@ -94,6 +100,7 @@ def _validate_and_normalize_input(
         CONF_PROFILE: str(user_input.get(CONF_PROFILE, DEFAULT_PROFILE)),
         CONF_NAMING_STYLE: str(user_input.get(CONF_NAMING_STYLE, DEFAULT_NAMING_STYLE)),
         CONF_LANGUAGE: str(user_input.get(CONF_LANGUAGE, DEFAULT_LANGUAGE)),
+        CONF_NAME_PREFIX: str(user_input.get(CONF_NAME_PREFIX, DEFAULT_NAME_PREFIX)).strip(),
         CONF_DISABLE_UNUSED: bool(user_input.get(CONF_DISABLE_UNUSED, DEFAULT_DISABLE_UNUSED)),
         CONF_CUSTOM_RULES: str(user_input.get(CONF_CUSTOM_RULES, DEFAULT_CUSTOM_RULES)),
     }

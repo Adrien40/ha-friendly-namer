@@ -1,6 +1,7 @@
 /**
  * Friendly Namer Lovelace Card (`custom:friendly-namer-card`)
- * Native Web Component using Home Assistant CSS theme variables and WebSocket API.
+ * Native Web Component + Visual UI Editor using Home Assistant CSS theme variables,
+ * `<ha-icon>` Material Design Icons, expressive emojis, 24-column default grid, and WebSocket API.
  */
 
 const CARD_I18N = {
@@ -9,6 +10,7 @@ const CARD_I18N = {
     subtitle: "Prévisualisation et renommage par lot (identifiants préservés)",
     total: "Total",
     pending: "En attente",
+    applied: "Appliqué",
     backups: "Sauvegardes",
     searchPlaceholder: "Rechercher par identifiant, appareil, profil ou libellé…",
     allStatuses: "Tous les statuts",
@@ -16,7 +18,8 @@ const CARD_I18N = {
     statusApplied: "Appliqué",
     statusCustomized: "Personnalisé",
     allProfiles: "Tous les profils",
-    profileZlinky: "LiXee ZLinky_TIC",
+    useIntegrationProfile: "Profil de l'intégration (par défaut)",
+    profileZlinky: "LiXee ZLinky TIC",
     profileSolaredge: "SolarEdge Modbus",
     profileZ2m: "Zigbee2MQTT multi-canaux",
     profileCustom: "Règles personnalisées",
@@ -37,7 +40,7 @@ const CARD_I18N = {
     resetOverride: "Réinitialiser la modification",
     emptyState: "Aucune entité correspondante trouvée avec les filtres actuels.",
     loading: "Chargement de la prévisualisation…",
-    orphanWarning: "Attention : sauvegardes orphelines détectées pour",
+    orphanWarning: "Sauvegardes orphelines détectées pour",
     appliedFeedback: "Renommage appliqué :",
     restoredFeedback: "Restauration effectuée :",
     entitiesUnit: "entité(s)",
@@ -47,12 +50,24 @@ const CARD_I18N = {
       "L'entité « {entity_id} » est introuvable dans le registre des entités Home Assistant.",
     cardPickerDescription:
       "Prévisualisez, personnalisez, appliquez et restaurez les noms conviviaux de vos entités.",
+    editorSectionGeneral: "Affichage général",
+    editorTitleLabel: "Titre de la carte",
+    editorShowSubtitle: "Afficher le sous-titre explicatif",
+    editorCompactMode: "Mode condensé (lignes plus compactes)",
+    editorSectionBehavior: "Filtres & nommage de la carte",
+    editorProfileLabel: "Profil forcé sur cette carte",
+    editorDefaultStatusLabel: "Filtre de statut à l'ouverture",
+    editorPrefixLabel: "Préfixe optionnel des noms proposés",
+    editorPrefixPlaceholder: "Ex. : ZLinky TIC ou {device} -",
+    editorPrefixHint:
+      "Laissez vide pour utiliser le réglage de l'intégration. Utilisez {device} pour insérer le nom de l'appareil.",
   },
   en: {
     defaultTitle: "Friendly Namer",
     subtitle: "Batch friendly-name preview and updates (entity IDs preserved)",
     total: "Total",
     pending: "Pending",
+    applied: "Applied",
     backups: "Backups",
     searchPlaceholder: "Search by entity ID, device, profile, or label…",
     allStatuses: "All statuses",
@@ -60,7 +75,8 @@ const CARD_I18N = {
     statusApplied: "Applied",
     statusCustomized: "Customized",
     allProfiles: "All profiles",
-    profileZlinky: "LiXee ZLinky_TIC",
+    useIntegrationProfile: "Integration default profile",
+    profileZlinky: "LiXee ZLinky TIC",
     profileSolaredge: "SolarEdge Modbus",
     profileZ2m: "Zigbee2MQTT multi-channel",
     profileCustom: "Custom rules",
@@ -81,7 +97,7 @@ const CARD_I18N = {
     resetOverride: "Reset override",
     emptyState: "No matching entities found for the active filters.",
     loading: "Loading preview…",
-    orphanWarning: "Warning: orphaned backups detected for",
+    orphanWarning: "Orphaned backups detected for",
     appliedFeedback: "Applied updates:",
     restoredFeedback: "Restored originals:",
     entitiesUnit: "entity/entities",
@@ -91,20 +107,31 @@ const CARD_I18N = {
       "Entity '{entity_id}' was not found in the Home Assistant Entity Registry.",
     cardPickerDescription:
       "Preview, customize, apply, and restore Home Assistant entity friendly names.",
+    editorSectionGeneral: "General appearance",
+    editorTitleLabel: "Card title",
+    editorShowSubtitle: "Show explanatory subtitle",
+    editorCompactMode: "Compact table rows",
+    editorSectionBehavior: "Card filters & naming",
+    editorProfileLabel: "Profile override on this card",
+    editorDefaultStatusLabel: "Initial status filter",
+    editorPrefixLabel: "Optional proposed name prefix",
+    editorPrefixPlaceholder: "e.g. ZLinky TIC or {device} -",
+    editorPrefixHint:
+      "Leave empty to inherit the integration setting. Use {device} to insert the device name.",
   },
 };
 
-const STATUS_I18N_KEY = {
-  pending: "statusPending",
-  applied: "statusApplied",
-  customized: "statusCustomized",
+const STATUS_META = {
+  pending: { key: "statusPending", emoji: "⏳", icon: "mdi:clock-fast" },
+  applied: { key: "statusApplied", emoji: "✅", icon: "mdi:check-decagram" },
+  customized: { key: "statusCustomized", emoji: "✏️", icon: "mdi:pencil-circle-outline" },
 };
 
-const PROFILE_I18N_KEY = {
-  lixee_zlinky_tic: "profileZlinky",
-  solaredge_modbus: "profileSolaredge",
-  zigbee2mqtt_generic: "profileZ2m",
-  custom_rules: "profileCustom",
+const PROFILE_META = {
+  lixee_zlinky_tic: { key: "profileZlinky", emoji: "⚡", icon: "mdi:meter-electric-outline" },
+  solaredge_modbus: { key: "profileSolaredge", emoji: "☀️", icon: "mdi:solar-power-variant-outline" },
+  zigbee2mqtt_generic: { key: "profileZ2m", emoji: "🔌", icon: "mdi:zigbee" },
+  custom_rules: { key: "profileCustom", emoji: "🧩", icon: "mdi:regex" },
 };
 
 function detectBrowserLang() {
@@ -115,6 +142,20 @@ function detectBrowserLang() {
   return String(raw).toLowerCase().startsWith("fr") ? "fr" : "en";
 }
 
+function resolveLang(hass, config, serverLang = null) {
+  const candidate =
+    config?.language ||
+    hass?.locale?.language ||
+    hass?.language ||
+    serverLang ||
+    detectBrowserLang();
+  return String(candidate).toLowerCase().startsWith("fr") ? "fr" : "en";
+}
+
+function translate(lang, key) {
+  return CARD_I18N[lang]?.[key] || CARD_I18N.en[key] || key;
+}
+
 function escapeHtml(value) {
   return String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -122,6 +163,291 @@ function escapeHtml(value) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
+}
+
+/**
+ * Visual UI Editor (`friendly-namer-card-editor`) for Home Assistant dashboard editor.
+ */
+class FriendlyNamerCardEditor extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._hass = null;
+    this._config = {};
+  }
+
+  setConfig(config) {
+    this._config = { ...(config || {}) };
+    this._render();
+  }
+
+  set hass(hass) {
+    const prevLang = resolveLang(this._hass, this._config);
+    this._hass = hass;
+    const nextLang = resolveLang(this._hass, this._config);
+    if (!this.shadowRoot?.innerHTML || prevLang !== nextLang) {
+      this._render();
+    }
+  }
+
+  _t(key) {
+    return translate(resolveLang(this._hass, this._config), key);
+  }
+
+  _emitConfig(mutator) {
+    const next = { ...this._config };
+    mutator(next);
+    this._config = next;
+    this.dispatchEvent(
+      new CustomEvent("config-changed", {
+        detail: { config: next },
+        bubbles: true,
+        composed: true,
+      })
+    );
+  }
+
+  _bindEvents() {
+    const root = this.shadowRoot;
+    if (!root) {
+      return;
+    }
+
+    const titleInput = root.querySelector("#ed-title");
+    if (titleInput) {
+      titleInput.addEventListener("input", (event) => {
+        const val = event.target.value;
+        this._emitConfig((cfg) => {
+          if (val.trim()) {
+            cfg.title = val;
+          } else {
+            delete cfg.title;
+          }
+        });
+      });
+    }
+
+    const showSubtitle = root.querySelector("#ed-show-subtitle");
+    if (showSubtitle) {
+      showSubtitle.addEventListener("change", (event) => {
+        this._emitConfig((cfg) => {
+          cfg.show_subtitle = Boolean(event.target.checked);
+        });
+      });
+    }
+
+    const compactToggle = root.querySelector("#ed-compact");
+    if (compactToggle) {
+      compactToggle.addEventListener("change", (event) => {
+        this._emitConfig((cfg) => {
+          cfg.compact = Boolean(event.target.checked);
+        });
+      });
+    }
+
+    const profileSelect = root.querySelector("#ed-profile");
+    if (profileSelect) {
+      profileSelect.addEventListener("change", (event) => {
+        const val = event.target.value;
+        this._emitConfig((cfg) => {
+          if (val) {
+            cfg.profile = val;
+          } else {
+            delete cfg.profile;
+          }
+        });
+      });
+    }
+
+    const statusSelect = root.querySelector("#ed-default-status");
+    if (statusSelect) {
+      statusSelect.addEventListener("change", (event) => {
+        const val = event.target.value;
+        this._emitConfig((cfg) => {
+          cfg.default_status = val || "all";
+        });
+      });
+    }
+
+    const prefixInput = root.querySelector("#ed-prefix");
+    if (prefixInput) {
+      prefixInput.addEventListener("change", (event) => {
+        const val = event.target.value.trim();
+        this._emitConfig((cfg) => {
+          if (val) {
+            cfg.name_prefix = val;
+          } else {
+            delete cfg.name_prefix;
+          }
+        });
+      });
+    }
+  }
+
+  _render() {
+    if (!this.shadowRoot) {
+      return;
+    }
+    const title = this._config.title ?? "";
+    const showSubtitle = this._config.show_subtitle !== false;
+    const compact = Boolean(this._config.compact);
+    const profile = this._config.profile ?? "";
+    const defaultStatus = this._config.default_status ?? "all";
+    const namePrefix = this._config.name_prefix ?? "";
+
+    this.shadowRoot.innerHTML = `
+      <style>
+        :host {
+          display: block;
+          color: var(--primary-text-color);
+        }
+        .editor-grid {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+          padding: 8px 0;
+        }
+        .section-card {
+          background: var(--secondary-background-color);
+          border: 1px solid var(--divider-color);
+          border-radius: 12px;
+          padding: 14px 16px;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+        .section-title {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-weight: 600;
+          font-size: 0.95rem;
+          color: var(--primary-color);
+        }
+        .field {
+          display: flex;
+          flex-direction: column;
+          gap: 5px;
+        }
+        .field label {
+          font-size: 0.85rem;
+          font-weight: 500;
+          color: var(--primary-text-color);
+        }
+        .field input[type="text"],
+        .field select {
+          background: var(--card-background-color, #fff);
+          color: var(--primary-text-color);
+          border: 1px solid var(--divider-color);
+          border-radius: 8px;
+          padding: 8px 11px;
+          font-size: 0.9rem;
+          font-family: inherit;
+        }
+        .toggle-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          font-size: 0.88rem;
+        }
+        .hint {
+          font-size: 0.78rem;
+          color: var(--secondary-text-color);
+          line-height: 1.35;
+        }
+      </style>
+      <div class="editor-grid">
+        <div class="section-card">
+          <div class="section-title">
+            <ha-icon icon="mdi:palette-outline"></ha-icon>
+            <span>🎨 ${escapeHtml(this._t("editorSectionGeneral"))}</span>
+          </div>
+          <div class="field">
+            <label for="ed-title">${escapeHtml(this._t("editorTitleLabel"))}</label>
+            <input
+              id="ed-title"
+              type="text"
+              placeholder="${escapeHtml(this._t("defaultTitle"))}"
+              value="${escapeHtml(title)}"
+            />
+          </div>
+          <label class="toggle-row" for="ed-show-subtitle">
+            <span>💬 ${escapeHtml(this._t("editorShowSubtitle"))}</span>
+            <input id="ed-show-subtitle" type="checkbox" ${showSubtitle ? "checked" : ""} />
+          </label>
+          <label class="toggle-row" for="ed-compact">
+            <span>📐 ${escapeHtml(this._t("editorCompactMode"))}</span>
+            <input id="ed-compact" type="checkbox" ${compact ? "checked" : ""} />
+          </label>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">
+            <ha-icon icon="mdi:tune-variant"></ha-icon>
+            <span>⚙️ ${escapeHtml(this._t("editorSectionBehavior"))}</span>
+          </div>
+          <div class="field">
+            <label for="ed-profile">${escapeHtml(this._t("editorProfileLabel"))}</label>
+            <select id="ed-profile">
+              <option value="" ${profile === "" ? "selected" : ""}>
+                ${escapeHtml(this._t("useIntegrationProfile"))}
+              </option>
+              <option value="all" ${profile === "all" ? "selected" : ""}>
+                ✨ ${escapeHtml(this._t("allProfiles"))}
+              </option>
+              <option value="lixee_zlinky_tic" ${profile === "lixee_zlinky_tic" ? "selected" : ""}>
+                ⚡ ${escapeHtml(this._t("profileZlinky"))}
+              </option>
+              <option value="solaredge_modbus" ${profile === "solaredge_modbus" ? "selected" : ""}>
+                ☀️ ${escapeHtml(this._t("profileSolaredge"))}
+              </option>
+              <option
+                value="zigbee2mqtt_generic"
+                ${profile === "zigbee2mqtt_generic" ? "selected" : ""}
+              >
+                🔌 ${escapeHtml(this._t("profileZ2m"))}
+              </option>
+              <option value="custom_rules" ${profile === "custom_rules" ? "selected" : ""}>
+                🧩 ${escapeHtml(this._t("profileCustom"))}
+              </option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="ed-default-status">${escapeHtml(this._t("editorDefaultStatusLabel"))}</label>
+            <select id="ed-default-status">
+              <option value="all" ${defaultStatus === "all" ? "selected" : ""}>
+                ${escapeHtml(this._t("allStatuses"))}
+              </option>
+              <option value="pending" ${defaultStatus === "pending" ? "selected" : ""}>
+                ⏳ ${escapeHtml(this._t("statusPending"))}
+              </option>
+              <option value="applied" ${defaultStatus === "applied" ? "selected" : ""}>
+                ✅ ${escapeHtml(this._t("statusApplied"))}
+              </option>
+              <option value="customized" ${defaultStatus === "customized" ? "selected" : ""}>
+                ✏️ ${escapeHtml(this._t("statusCustomized"))}
+              </option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="ed-prefix">🏷️ ${escapeHtml(this._t("editorPrefixLabel"))}</label>
+            <input
+              id="ed-prefix"
+              type="text"
+              placeholder="${escapeHtml(this._t("editorPrefixPlaceholder"))}"
+              value="${escapeHtml(namePrefix)}"
+            />
+            <span class="hint">${escapeHtml(this._t("editorPrefixHint"))}</span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    this._bindEvents();
+  }
 }
 
 class FriendlyNamerCard extends HTMLElement {
@@ -146,15 +472,54 @@ class FriendlyNamerCard extends HTMLElement {
     this._initialized = false;
   }
 
+  static getConfigElement() {
+    return document.createElement("friendly-namer-card-editor");
+  }
+
   static getStubConfig() {
-    return { title: "Friendly Namer" };
+    return {
+      title: "Friendly Namer",
+      show_subtitle: true,
+      grid_options: {
+        columns: 24,
+      },
+    };
+  }
+
+  getGridOptions() {
+    return {
+      columns: 24,
+      min_columns: 12,
+      rows: "auto",
+    };
+  }
+
+  getCardSize() {
+    return 8;
   }
 
   setConfig(config) {
     if (!config) {
       throw new Error(this._t("invalidConfig"));
     }
+    const prevProfile = this._config?.profile;
+    const prevPrefix = this._config?.name_prefix;
     this._config = config;
+    if (
+      config.default_status &&
+      ["all", "pending", "applied", "customized"].includes(config.default_status) &&
+      !this._initialized
+    ) {
+      this._statusFilter = config.default_status;
+    }
+    if (
+      this._initialized &&
+      this._hass &&
+      (prevProfile !== config.profile || prevPrefix !== config.name_prefix)
+    ) {
+      this._fetchPreview(false);
+      return;
+    }
     this._render();
   }
 
@@ -172,33 +537,30 @@ class FriendlyNamerCard extends HTMLElement {
     }
   }
 
-  getCardSize() {
-    return 7;
-  }
-
   _activeLang() {
-    const candidate =
-      this._config?.language ||
-      this._hass?.locale?.language ||
-      this._hass?.language ||
-      this._serverLanguage ||
-      detectBrowserLang();
-    return String(candidate).toLowerCase().startsWith("fr") ? "fr" : "en";
+    return resolveLang(this._hass, this._config, this._serverLanguage);
   }
 
   _t(key) {
-    const lang = this._activeLang();
-    return CARD_I18N[lang][key] || CARD_I18N.en[key] || key;
+    return translate(this._activeLang(), key);
   }
 
   _statusLabel(status) {
-    const key = STATUS_I18N_KEY[status];
-    return key ? this._t(key) : String(status ?? "");
+    const meta = STATUS_META[status];
+    return meta ? this._t(meta.key) : String(status ?? "");
+  }
+
+  _statusEmoji(status) {
+    return STATUS_META[status]?.emoji || "•";
   }
 
   _profileLabel(profile) {
-    const key = PROFILE_I18N_KEY[profile];
-    return key ? this._t(key) : String(profile ?? "");
+    const meta = PROFILE_META[profile];
+    return meta ? this._t(meta.key) : String(profile ?? "");
+  }
+
+  _profileEmoji(profile) {
+    return PROFILE_META[profile]?.emoji || "🏷️";
   }
 
   _formatWsError(err) {
@@ -251,6 +613,9 @@ class FriendlyNamerCard extends HTMLElement {
       const payload = { type: "friendly_namer/preview" };
       if (this._config.profile) {
         payload.profile = this._config.profile;
+      }
+      if (typeof this._config.name_prefix === "string" && this._config.name_prefix.trim()) {
+        payload.name_prefix = this._config.name_prefix.trim();
       }
       const response = await this._hass.callWS(payload);
       this._items = Array.isArray(response.items) ? response.items : [];
@@ -314,6 +679,9 @@ class FriendlyNamerCard extends HTMLElement {
       }
       if (this._config.profile) {
         payload.profile = this._config.profile;
+      }
+      if (typeof this._config.name_prefix === "string" && this._config.name_prefix.trim()) {
+        payload.name_prefix = this._config.name_prefix.trim();
       }
       const result = await this._hass.callWS(payload);
       const updatedCount = Array.isArray(result.updated) ? result.updated.length : 0;
@@ -470,15 +838,19 @@ class FriendlyNamerCard extends HTMLElement {
     }
 
     const title = this._config.title || this._t("defaultTitle");
+    const showSubtitle = this._config.show_subtitle !== false;
+    const compactClass = this._config.compact ? "compact" : "";
     const visibleItems = this._filteredItems();
     const pendingCount = this._items.filter((item) => item.status === "pending").length;
+    const appliedCount = this._items.filter((item) => item.status !== "pending").length;
     const allVisibleSelected =
       visibleItems.length > 0 &&
       visibleItems.every((item) => this._selectedIds.has(item.entity_id));
 
     const rowsHtml = visibleItems
       .map((item) => {
-        const checked = this._selectedIds.has(item.entity_id) ? "checked" : "";
+        const isSelected = this._selectedIds.has(item.entity_id);
+        const checked = isSelected ? "checked" : "";
         const hasCustomOverride = this._overrides.has(item.entity_id);
         const proposedValue = hasCustomOverride
           ? this._overrides.get(item.entity_id)
@@ -491,7 +863,7 @@ class FriendlyNamerCard extends HTMLElement {
           item.current_name === null || item.current_name === undefined;
 
         return `
-          <tr>
+          <tr class="${isSelected ? "row-selected" : ""}">
             <td class="col-check">
               <input
                 type="checkbox"
@@ -504,12 +876,15 @@ class FriendlyNamerCard extends HTMLElement {
             <td class="col-entity">
               <div class="device-title">
                 <span>${escapeHtml(item.device_name || this._t("standaloneDevice"))}</span>
-                <span class="meta-pill">${escapeHtml(this._profileLabel(item.profile))}</span>
+                <span class="profile-pill profile-${escapeHtml(item.profile)}">
+                  ${escapeHtml(this._profileEmoji(item.profile))}
+                  ${escapeHtml(this._profileLabel(item.profile))}
+                </span>
               </div>
               <code class="entity-code">${escapeHtml(item.entity_id)}</code>
             </td>
             <td class="col-current">
-              <span>${currentLabel}</span>
+              <span class="current-text">${currentLabel}</span>
               ${
                 isIntegrationDefault
                   ? `<span class="meta-pill">${escapeHtml(this._t("defaultBadge"))}</span>`
@@ -517,15 +892,16 @@ class FriendlyNamerCard extends HTMLElement {
               }
               ${
                 item.currently_disabled
-                  ? `<span class="meta-pill warn">${escapeHtml(this._t("disabledBadge"))}</span>`
+                  ? `<span class="meta-pill warn">🚫 ${escapeHtml(this._t("disabledBadge"))}</span>`
                   : ""
               }
             </td>
             <td class="col-proposed">
               <div class="proposed-wrap">
+                <span class="arrow-glyph" aria-hidden="true">➜</span>
                 <input
                   type="text"
-                  class="fn-proposed-input"
+                  class="fn-proposed-input ${hasCustomOverride ? "is-overridden" : ""}"
                   data-entity-id="${escapeHtml(item.entity_id)}"
                   data-default-proposed="${escapeHtml(item.proposed_name)}"
                   value="${escapeHtml(proposedValue)}"
@@ -542,13 +918,14 @@ class FriendlyNamerCard extends HTMLElement {
               </div>
               ${
                 item.proposed_disable
-                  ? `<div class="sub-badge">${escapeHtml(this._t("disableBadge"))}</div>`
+                  ? `<div class="sub-badge">💤 ${escapeHtml(this._t("disableBadge"))}</div>`
                   : ""
               }
             </td>
             <td class="col-status">
               <span class="status-badge status-${escapeHtml(item.status)}">
-                ${escapeHtml(this._statusLabel(item.status))}
+                <span>${escapeHtml(this._statusEmoji(item.status))}</span>
+                <span>${escapeHtml(this._statusLabel(item.status))}</span>
               </span>
             </td>
           </tr>
@@ -560,74 +937,147 @@ class FriendlyNamerCard extends HTMLElement {
       <style>
         :host {
           display: block;
+          --fn-blue: #1e88e5;
+          --fn-amber: #fb8c00;
+          --fn-green: #43a047;
+          --fn-purple: #8e24aa;
+          --fn-teal: #00897b;
         }
         ha-card {
           background: var(--ha-card-background, var(--card-background-color, #fff));
           color: var(--primary-text-color);
-          border-radius: var(--ha-card-border-radius, 12px);
+          border-radius: var(--ha-card-border-radius, 16px);
           border: 1px solid var(--ha-card-border-color, var(--divider-color, #e0e0e0));
-          padding: 16px;
+          padding: 20px;
           box-sizing: border-box;
         }
         .header-row {
           display: flex;
           flex-wrap: wrap;
           justify-content: space-between;
-          align-items: flex-start;
+          align-items: center;
+          gap: 16px;
+          margin-bottom: 18px;
+        }
+        .brand-wrap {
+          display: flex;
+          align-items: center;
           gap: 12px;
-          margin-bottom: 14px;
+        }
+        .brand-icon {
+          width: 44px;
+          height: 44px;
+          border-radius: 12px;
+          background: linear-gradient(135deg, rgba(30, 136, 229, 0.22), rgba(142, 36, 170, 0.22));
+          color: var(--primary-color, var(--fn-blue));
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
         }
         .card-title {
           margin: 0;
-          font-size: 1.25rem;
-          font-weight: 600;
+          font-size: 1.3rem;
+          font-weight: 700;
           color: var(--primary-text-color);
         }
         .card-subtitle {
-          margin: 4px 0 0;
+          margin: 3px 0 0;
           font-size: 0.85rem;
           color: var(--secondary-text-color);
         }
-        .counters {
+        .kpi-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+          gap: 10px;
+          margin-bottom: 16px;
+        }
+        .kpi-tile {
+          border-radius: 12px;
+          padding: 10px 14px;
           display: flex;
-          gap: 8px;
-          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          border: 1px solid transparent;
         }
-        .counter-chip {
-          background: var(--secondary-background-color);
-          border: 1px solid var(--divider-color);
-          border-radius: 999px;
-          padding: 4px 12px;
+        .kpi-tile .kpi-label {
+          display: flex;
+          align-items: center;
+          gap: 6px;
           font-size: 0.82rem;
-          color: var(--primary-text-color);
+          font-weight: 600;
         }
-        .counter-chip strong {
-          color: var(--primary-color);
-          margin-left: 4px;
+        .kpi-tile strong {
+          font-size: 1.25rem;
+          font-weight: 700;
+        }
+        .kpi-total {
+          background: rgba(30, 136, 229, 0.12);
+          border-color: rgba(30, 136, 229, 0.28);
+          color: var(--fn-blue);
+        }
+        .kpi-pending {
+          background: rgba(251, 140, 0, 0.14);
+          border-color: rgba(251, 140, 0, 0.32);
+          color: var(--fn-amber);
+        }
+        .kpi-applied {
+          background: rgba(67, 160, 71, 0.14);
+          border-color: rgba(67, 160, 71, 0.32);
+          color: var(--fn-green);
+        }
+        .kpi-backups {
+          background: rgba(142, 36, 170, 0.13);
+          border-color: rgba(142, 36, 170, 0.3);
+          color: var(--fn-purple);
         }
         .banner {
-          border-radius: 8px;
-          padding: 8px 12px;
-          margin-bottom: 12px;
-          font-size: 0.85rem;
-          border: 1px solid var(--divider-color);
-          background: var(--secondary-background-color);
+          border-radius: 10px;
+          padding: 10px 14px;
+          margin-bottom: 14px;
+          font-size: 0.87rem;
+          font-weight: 500;
+          display: flex;
+          align-items: center;
+          gap: 8px;
         }
         .banner.error {
-          border-color: var(--error-color, #db4437);
+          background: rgba(219, 68, 55, 0.12);
+          border: 1px solid var(--error-color, #db4437);
           color: var(--error-color, #db4437);
         }
         .banner.warn {
-          border-color: var(--warning-color, #ffa600);
+          background: rgba(251, 140, 0, 0.14);
+          border: 1px solid var(--warning-color, #fb8c00);
+          color: var(--primary-text-color);
         }
         .banner.ok {
-          border-color: var(--success-color, #43a047);
+          background: rgba(67, 160, 71, 0.14);
+          border: 1px solid var(--success-color, #43a047);
+          color: var(--primary-text-color);
         }
         .toolbar {
           display: flex;
           flex-wrap: wrap;
-          gap: 8px;
+          gap: 10px;
           margin-bottom: 12px;
+        }
+        .search-box {
+          position: relative;
+          flex: 1 1 260px;
+          display: flex;
+          align-items: center;
+        }
+        .search-icon {
+          position: absolute;
+          left: 11px;
+          font-size: 0.9rem;
+          pointer-events: none;
+        }
+        .search-box input[type="search"] {
+          width: 100%;
+          padding-left: 34px;
         }
         .toolbar input[type="search"],
         .toolbar select,
@@ -635,199 +1085,289 @@ class FriendlyNamerCard extends HTMLElement {
           background: var(--card-background-color);
           color: var(--primary-text-color);
           border: 1px solid var(--divider-color);
-          border-radius: 6px;
-          padding: 6px 10px;
+          border-radius: 8px;
+          padding: 8px 11px;
           font-size: 0.88rem;
           font-family: inherit;
+          transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
-        .toolbar input[type="search"] {
-          flex: 1 1 220px;
+        .toolbar input[type="search"]:focus,
+        .toolbar select:focus,
+        .fn-proposed-input:focus {
+          outline: none;
+          border-color: var(--primary-color, var(--fn-blue));
+          box-shadow: 0 0 0 2px rgba(30, 136, 229, 0.18);
         }
         .actions {
           display: flex;
           flex-wrap: wrap;
-          gap: 8px;
-          margin-bottom: 14px;
+          gap: 10px;
+          margin-bottom: 16px;
         }
         button {
           cursor: pointer;
-          border-radius: 6px;
+          border-radius: 9px;
           border: 1px solid var(--divider-color);
-          padding: 7px 14px;
-          font-size: 0.86rem;
-          font-weight: 500;
+          padding: 8px 15px;
+          font-size: 0.87rem;
+          font-weight: 600;
           background: var(--secondary-background-color);
           color: var(--primary-text-color);
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          transition: filter 0.15s ease, transform 0.1s ease;
+        }
+        button:hover:not(:disabled) {
+          filter: brightness(1.05);
+        }
+        button ha-icon {
+          --mdc-icon-size: 18px;
         }
         button.primary {
-          background: var(--primary-color);
-          border-color: var(--primary-color);
+          background: linear-gradient(135deg, var(--primary-color, #1e88e5), #1565c0);
+          border-color: transparent;
           color: var(--text-primary-color, #fff);
         }
+        button.restore {
+          background: rgba(251, 140, 0, 0.14);
+          border-color: rgba(251, 140, 0, 0.4);
+          color: var(--fn-amber);
+        }
         button:disabled {
-          opacity: 0.5;
+          opacity: 0.45;
           cursor: not-allowed;
         }
         .table-wrap {
           overflow-x: auto;
           border: 1px solid var(--divider-color);
-          border-radius: 8px;
+          border-radius: 12px;
         }
         table {
           width: 100%;
           border-collapse: collapse;
-          font-size: 0.87rem;
+          font-size: 0.88rem;
         }
         th,
         td {
-          padding: 9px 10px;
+          padding: 11px 12px;
           border-bottom: 1px solid var(--divider-color);
           text-align: left;
           vertical-align: middle;
         }
+        table.compact th,
+        table.compact td {
+          padding: 6px 10px;
+        }
         th {
           background: var(--secondary-background-color);
           color: var(--secondary-text-color);
-          font-weight: 600;
-          font-size: 0.8rem;
+          font-weight: 700;
+          font-size: 0.78rem;
+          letter-spacing: 0.03em;
           text-transform: uppercase;
+        }
+        tbody tr:hover {
+          background: rgba(127, 127, 127, 0.05);
+        }
+        tbody tr.row-selected {
+          background: rgba(30, 136, 229, 0.07);
         }
         tr:last-child td {
           border-bottom: none;
         }
         .col-check {
-          width: 32px;
+          width: 36px;
           text-align: center;
         }
         .device-title {
           display: flex;
           align-items: center;
           flex-wrap: wrap;
-          gap: 4px;
-          font-weight: 500;
-          margin-bottom: 3px;
+          gap: 6px;
+          font-weight: 600;
+          margin-bottom: 4px;
         }
         .entity-code {
           font-size: 0.78rem;
           color: var(--secondary-text-color);
           background: var(--secondary-background-color);
-          padding: 1px 5px;
-          border-radius: 4px;
+          padding: 2px 6px;
+          border-radius: 5px;
+        }
+        .profile-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          padding: 2px 8px;
+          border-radius: 999px;
+          font-size: 0.73rem;
+          font-weight: 600;
+        }
+        .profile-lixee_zlinky_tic {
+          background: rgba(30, 136, 229, 0.14);
+          color: var(--fn-blue);
+        }
+        .profile-solaredge_modbus {
+          background: rgba(251, 140, 0, 0.16);
+          color: var(--fn-amber);
+        }
+        .profile-zigbee2mqtt_generic {
+          background: rgba(0, 137, 123, 0.15);
+          color: var(--fn-teal);
+        }
+        .profile-custom_rules {
+          background: rgba(142, 36, 170, 0.14);
+          color: var(--fn-purple);
         }
         .meta-pill {
           display: inline-block;
-          margin-left: 4px;
-          padding: 1px 7px;
+          margin-left: 6px;
+          padding: 1px 8px;
           border-radius: 999px;
           font-size: 0.73rem;
-          font-weight: 400;
           background: var(--secondary-background-color);
           color: var(--secondary-text-color);
           border: 1px solid var(--divider-color);
         }
         .meta-pill.warn,
         .sub-badge {
-          color: var(--warning-color, #ffa600);
+          color: var(--fn-amber);
           font-size: 0.75rem;
-          margin-top: 3px;
+          font-weight: 500;
+          margin-top: 4px;
         }
         .proposed-wrap {
           display: flex;
           align-items: center;
-          gap: 6px;
+          gap: 8px;
+        }
+        .arrow-glyph {
+          color: var(--primary-color, var(--fn-blue));
+          font-size: 0.9rem;
+          opacity: 0.8;
         }
         .fn-proposed-input {
           width: 100%;
-          min-width: 180px;
+          min-width: 220px;
           box-sizing: border-box;
         }
+        .fn-proposed-input.is-overridden {
+          border-color: var(--fn-purple);
+          background: rgba(142, 36, 170, 0.06);
+        }
         .fn-reset-override {
-          padding: 4px 8px;
-          font-size: 0.8rem;
+          padding: 5px 9px;
+          font-size: 0.82rem;
         }
         .status-badge {
-          display: inline-block;
-          padding: 2px 9px;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 4px 10px;
           border-radius: 999px;
-          font-size: 0.76rem;
-          font-weight: 600;
+          font-size: 0.77rem;
+          font-weight: 700;
           white-space: nowrap;
-          border: 1px solid var(--divider-color);
         }
         .status-pending {
-          color: var(--warning-color, #ffa600);
-          border-color: var(--warning-color, #ffa600);
+          background: rgba(251, 140, 0, 0.16);
+          color: var(--fn-amber);
+          border: 1px solid rgba(251, 140, 0, 0.35);
         }
         .status-applied {
-          color: var(--success-color, #43a047);
-          border-color: var(--success-color, #43a047);
+          background: rgba(67, 160, 71, 0.16);
+          color: var(--fn-green);
+          border: 1px solid rgba(67, 160, 71, 0.35);
         }
         .status-customized {
-          color: var(--info-color, var(--primary-color));
-          border-color: var(--info-color, var(--primary-color));
+          background: rgba(142, 36, 170, 0.15);
+          color: var(--fn-purple);
+          border: 1px solid rgba(142, 36, 170, 0.35);
         }
         .empty-state {
-          padding: 24px;
+          padding: 28px;
           text-align: center;
           color: var(--secondary-text-color);
+          font-size: 0.92rem;
         }
       </style>
       <ha-card>
         <div class="header-row">
-          <div>
-            <h2 class="card-title">${escapeHtml(title)}</h2>
-            <p class="card-subtitle">${escapeHtml(this._t("subtitle"))}</p>
+          <div class="brand-wrap">
+            <div class="brand-icon">
+              <ha-icon icon="mdi:auto-fix"></ha-icon>
+            </div>
+            <div>
+              <h2 class="card-title">✨ ${escapeHtml(title)}</h2>
+              ${
+                showSubtitle
+                  ? `<p class="card-subtitle">${escapeHtml(this._t("subtitle"))}</p>`
+                  : ""
+              }
+            </div>
           </div>
-          <div class="counters">
-            <span class="counter-chip">
-              ${escapeHtml(this._t("total"))}<strong>${this._items.length}</strong>
-            </span>
-            <span class="counter-chip">
-              ${escapeHtml(this._t("pending"))}<strong>${pendingCount}</strong>
-            </span>
-            <span class="counter-chip">
-              ${escapeHtml(this._t("backups"))}<strong>${this._backupCount}</strong>
-            </span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-tile kpi-total">
+            <span class="kpi-label">📊 ${escapeHtml(this._t("total"))}</span>
+            <strong>${this._items.length}</strong>
+          </div>
+          <div class="kpi-tile kpi-pending">
+            <span class="kpi-label">⏳ ${escapeHtml(this._t("pending"))}</span>
+            <strong>${pendingCount}</strong>
+          </div>
+          <div class="kpi-tile kpi-applied">
+            <span class="kpi-label">✅ ${escapeHtml(this._t("applied"))}</span>
+            <strong>${appliedCount}</strong>
+          </div>
+          <div class="kpi-tile kpi-backups">
+            <span class="kpi-label">🛡️ ${escapeHtml(this._t("backups"))}</span>
+            <strong>${this._backupCount}</strong>
           </div>
         </div>
 
         ${
           this._errorMessage
-            ? `<div class="banner error">${escapeHtml(this._errorMessage)}</div>`
+            ? `<div class="banner error">⚠️ ${escapeHtml(this._errorMessage)}</div>`
             : ""
         }
         ${
           this._feedbackMessage
-            ? `<div class="banner ok">${escapeHtml(this._feedbackMessage)}</div>`
+            ? `<div class="banner ok">🎉 ${escapeHtml(this._feedbackMessage)}</div>`
             : ""
         }
         ${
           this._orphanedBackups.length > 0
-            ? `<div class="banner warn">${escapeHtml(this._t("orphanWarning"))} : ${escapeHtml(
+            ? `<div class="banner warn">⚠️ ${escapeHtml(this._t("orphanWarning"))} : ${escapeHtml(
                 this._orphanedBackups.join(", ")
               )}</div>`
             : ""
         }
 
         <div class="toolbar">
-          <input
-            id="fn-search"
-            type="search"
-            placeholder="${escapeHtml(this._t("searchPlaceholder"))}"
-            value="${escapeHtml(this._searchQuery)}"
-          />
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input
+              id="fn-search"
+              type="search"
+              placeholder="${escapeHtml(this._t("searchPlaceholder"))}"
+              value="${escapeHtml(this._searchQuery)}"
+            />
+          </div>
           <select id="fn-status-filter">
             <option value="all" ${this._statusFilter === "all" ? "selected" : ""}>
               ${escapeHtml(this._t("allStatuses"))}
             </option>
             <option value="pending" ${this._statusFilter === "pending" ? "selected" : ""}>
-              ${escapeHtml(this._t("statusPending"))}
+              ⏳ ${escapeHtml(this._t("statusPending"))}
             </option>
             <option value="applied" ${this._statusFilter === "applied" ? "selected" : ""}>
-              ${escapeHtml(this._t("statusApplied"))}
+              ✅ ${escapeHtml(this._t("statusApplied"))}
             </option>
             <option value="customized" ${this._statusFilter === "customized" ? "selected" : ""}>
-              ${escapeHtml(this._t("statusCustomized"))}
+              ✏️ ${escapeHtml(this._t("statusCustomized"))}
             </option>
           </select>
           <select id="fn-profile-filter">
@@ -838,56 +1378,60 @@ class FriendlyNamerCard extends HTMLElement {
               value="lixee_zlinky_tic"
               ${this._profileFilter === "lixee_zlinky_tic" ? "selected" : ""}
             >
-              ${escapeHtml(this._t("profileZlinky"))}
+              ⚡ ${escapeHtml(this._t("profileZlinky"))}
             </option>
             <option
               value="solaredge_modbus"
               ${this._profileFilter === "solaredge_modbus" ? "selected" : ""}
             >
-              ${escapeHtml(this._t("profileSolaredge"))}
+              ☀️ ${escapeHtml(this._t("profileSolaredge"))}
             </option>
             <option
               value="zigbee2mqtt_generic"
               ${this._profileFilter === "zigbee2mqtt_generic" ? "selected" : ""}
             >
-              ${escapeHtml(this._t("profileZ2m"))}
+              🔌 ${escapeHtml(this._t("profileZ2m"))}
             </option>
             <option
               value="custom_rules"
               ${this._profileFilter === "custom_rules" ? "selected" : ""}
             >
-              ${escapeHtml(this._t("profileCustom"))}
+              🧩 ${escapeHtml(this._t("profileCustom"))}
             </option>
           </select>
         </div>
 
         <div class="actions">
           <button id="fn-refresh-btn" ${this._loading || this._busy ? "disabled" : ""}>
-            ${escapeHtml(this._t("refresh"))}
+            <ha-icon icon="mdi:refresh"></ha-icon>
+            <span>${escapeHtml(this._t("refresh"))}</span>
           </button>
           <button
             id="fn-apply-btn"
             class="primary"
             ${this._loading || this._busy || this._selectedIds.size === 0 ? "disabled" : ""}
           >
-            ${escapeHtml(this._t("applySelected"))} (${this._selectedIds.size})
+            <ha-icon icon="mdi:check-all"></ha-icon>
+            <span>✨ ${escapeHtml(this._t("applySelected"))} (${this._selectedIds.size})</span>
           </button>
           <button
             id="fn-restore-btn"
+            class="restore"
             ${this._loading || this._busy || this._backupCount === 0 ? "disabled" : ""}
           >
-            ${escapeHtml(this._t("restoreOriginals"))}
+            <ha-icon icon="mdi:backup-restore"></ha-icon>
+            <span>${escapeHtml(this._t("restoreOriginals"))}</span>
           </button>
         </div>
 
         <div class="table-wrap">
           ${
             this._loading
-              ? `<div class="empty-state">${escapeHtml(this._t("loading"))}</div>`
+              ? `<div class="empty-state">⏳ ${escapeHtml(this._t("loading"))}</div>`
               : visibleItems.length === 0
-                ? `<div class="empty-state">${escapeHtml(this._t("emptyState"))}</div>`
+                ? `<div class="empty-state">🔎 ${escapeHtml(this._t("emptyState"))}</div>`
                 : `
-                  <table>
+                  <table class="${compactClass}">
                     <thead>
                       <tr>
                         <th class="col-check">
@@ -917,6 +1461,10 @@ class FriendlyNamerCard extends HTMLElement {
 
     this._bindEvents();
   }
+}
+
+if (!customElements.get("friendly-namer-card-editor")) {
+  customElements.define("friendly-namer-card-editor", FriendlyNamerCardEditor);
 }
 
 if (!customElements.get("friendly-namer-card")) {
