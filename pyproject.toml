@@ -51,6 +51,7 @@ exclude_also = [
 [tool.mypy]
 python_version = "3.14"
 strict = true
+files = ["custom_components", "tests"]
 namespace_packages = true
 explicit_package_bases = true
 warn_unreachable = true
