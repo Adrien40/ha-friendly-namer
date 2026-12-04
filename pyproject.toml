@@ -7,7 +7,7 @@ name = "ha-friendly-namer"
 version = "0.1.2"
 description = "Safe batch friendly-name manager and Lovelace preview card for Home Assistant entities."
 readme = "README.md"
-license = "GPL-3.0-or-later"
+license = "GPL-3.0-only"
 requires-python = ">=3.12"
 authors = [
   { name = "Adrien40" },
@@ -73,7 +73,7 @@ line-length = 100
 [tool.ruff.lint]
 select = ["ALL"]
 ignore = [
-  # Project-level GPL-3.0-or-later license is declared in LICENSE and pyproject.toml.
+  # Project-level GPL-3.0-only license is declared in LICENSE and pyproject.toml.
   "CPY001",
   # Mutually exclusive pydocstyle rules (prefer D211 no-blank-line-before-class and D212 multi-line-summary-first-line).
   "D203",
