@@ -18,7 +18,7 @@
           "naming_style": "Format applied to generated friendly names (clean label without technical codes by default).",
           "language": "Language used for generated entity friendly names.",
           "name_prefix": "Optional text prepended to generated names (for example 'ZLinky TIC' or '{device} -'). Leave empty to keep concise names.",
-          "disable_unused": "Marks unused registers (such as inactive tariff indexes on a single-phase Base contract) for clean disabling when applying.",
+          "disable_unused": "Marks unused registers on a single-phase Base contract (empty tariff indexes and reactive energy) for disabling when applying. Indexes holding a non-zero value are always kept.",
           "custom_rules": "One rule per line using 'regex_pattern => replacement'. Lines starting with '#' are ignored."
         }
       },
@@ -38,7 +38,7 @@
           "naming_style": "Format applied to generated friendly names (clean label without technical codes by default).",
           "language": "Language used for generated entity friendly names.",
           "name_prefix": "Optional text prepended to generated names (for example 'ZLinky TIC' or '{device} -'). Leave empty to keep concise names.",
-          "disable_unused": "Marks unused registers (such as inactive tariff indexes on a single-phase Base contract) for clean disabling when applying.",
+          "disable_unused": "Marks unused registers on a single-phase Base contract (empty tariff indexes and reactive energy) for disabling when applying. Indexes holding a non-zero value are always kept.",
           "custom_rules": "One rule per line using 'regex_pattern => replacement'. Lines starting with '#' are ignored."
         }
       }
@@ -70,7 +70,7 @@
           "naming_style": "Format applied to generated friendly names (clean label without technical codes by default).",
           "language": "Language used for generated entity friendly names.",
           "name_prefix": "Optional text prepended to generated names (for example 'ZLinky TIC' or '{device} -'). Leave empty to keep concise names.",
-          "disable_unused": "Marks unused registers (such as inactive tariff indexes on a single-phase Base contract) for clean disabling when applying.",
+          "disable_unused": "Marks unused registers on a single-phase Base contract (empty tariff indexes and reactive energy) for disabling when applying. Indexes holding a non-zero value are always kept.",
           "custom_rules": "One rule per line using 'regex_pattern => replacement'. Lines starting with '#' are ignored."
         }
       }

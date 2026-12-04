@@ -26,8 +26,8 @@ Selecting the right sensor in the Energy dashboard, automations, or Lovelace car
   - **Custom Regex Rules (`custom_rules`)**: Line-by-line `regex_pattern => replacement` rules validated at configuration time.
   - **All Active Profiles (`all`)**: Runs hardware-specific profiles first, followed by generic and custom rules.
 - **Three Naming Styles & Two Naming Languages (`fr` / `en`)**:
-  - `descriptive_with_code`: e.g. `Index soutiré total (EAST)` / `Total imported energy (EAST)`
-  - `human_only`: e.g. `Index soutiré total` / `Total imported energy`
+  - `descriptive_with_code`: e.g. `Énergie soutirée totale (EAST)` / `Total imported energy (EAST)`
+  - `human_only` (default): e.g. `Énergie soutirée totale` / `Total imported energy`
   - `compact_with_code`: e.g. `Soutirage total (EAST)` / `Total import (EAST)`
 - **Embedded Lovelace Card (`custom:friendly-namer-card`)**: Served directly by the integration at `/friendly_namer/friendly-namer-card.js` — no separate HACS frontend plugin required.
 - **Repair Issues & Diagnostics**: Automatically raises a Home Assistant Repair issue if a backed-up entity is deleted, and provides config-entry and device diagnostics.
@@ -58,7 +58,7 @@ Selecting the right sensor in the Energy dashboard, automations, or Lovelace car
    - **Active profile**: `all` (recommended), `lixee_zlinky_tic`, `solaredge_modbus`, `zigbee2mqtt_generic`, or `custom_rules`.
    - **Naming style**: `descriptive_with_code`, `human_only`, or `compact_with_code`.
    - **Naming language**: French (`fr`) or English (`en`).
-   - **Disable unused registers**: When enabled, marks unused registers (such as `EASF02`–`EASF10`, `EASD01`–`EASD04`, `ERQ1`–`ERQ4` on a single-phase Base contract) for clean disabling during apply.
+   - **Disable unused registers**: When enabled, marks unused registers on a single-phase Base contract (`EASF02`–`EASF10`, `EASD01`–`EASD04`, `ERQ1`–`ERQ4`) for clean disabling during apply. Energy indexes are only flagged when they report exactly `0`; any non-zero, `unknown`, or `unavailable` index is kept to protect historical data.
    - **Custom regex rules**: Optional newline-separated `pattern => replacement` rules (for example `^Temp (\d+)$ => Temperature Sensor \1`).
 
 All settings can be updated at any time via **Configure** (Options Flow) or **Reconfigure** without losing existing backups.

@@ -47,8 +47,8 @@ from custom_components.friendly_namer.profiles import (
     classify_tic_contract,
     compile_custom_rules,
     extract_object_id,
-    has_nonzero_numeric_state,
     is_solaredge_entity,
+    is_zero_numeric_state,
     is_zigbee_multichannel_entity,
     is_zlinky_entity,
     match_entity_proposal,
@@ -123,13 +123,17 @@ def test_profile_helpers_prefix_and_custom_rule_validation() -> None:
     assert resolve_zlinky_register_key("zlinky_custom_sensor", "current_summ_received") == "eait"
     assert resolve_zlinky_register_key("zlinky_custom_sensor", "Energy") is None
     assert resolve_zlinky_register_key("zlinky_custom_sensor", None) is None
+    # Exact TIC code label from Z2M wins over a shared property alias (historic mode)
+    assert resolve_zlinky_register_key("zlinky_tic_rms_current", "IINST") == "iinst"
+    assert resolve_zlinky_register_key("zlinky_tic_current_tier1_summ_delivered", "HCHC") == "hchc"
 
-    # Non-zero state detection helper
-    assert has_nonzero_numeric_state(None) is False
-    assert has_nonzero_numeric_state("unknown") is False
-    assert has_nonzero_numeric_state("0.00") is False
-    assert has_nonzero_numeric_state("nan") is False
-    assert has_nonzero_numeric_state("9985.98") is True
+    # Confirmed-zero state detection helper (unknown/unavailable/missing are NOT zero)
+    assert is_zero_numeric_state(None) is False
+    assert is_zero_numeric_state("unknown") is False
+    assert is_zero_numeric_state("unavailable") is False
+    assert is_zero_numeric_state("nan") is False
+    assert is_zero_numeric_state("9985.98") is False
+    assert is_zero_numeric_state("0.00") is True
 
     # Static and {device} prefix handling
     assert apply_name_prefix("Tarif en cours", "", None) == "Tarif en cours"
@@ -140,6 +144,8 @@ def test_profile_helpers_prefix_and_custom_rule_validation() -> None:
     assert classify_tic_contract(["HPHC"]) == CONTRACT_HPHC
     assert classify_tic_contract(["Heures Creuses"]) == CONTRACT_HPHC
     assert classify_tic_contract(["BBRHCJB / TEMPO"]) == CONTRACT_TEMPO
+    assert classify_tic_contract(["HC BLEU"]) == CONTRACT_TEMPO
+    assert classify_tic_contract(["HPJR"]) == CONTRACT_TEMPO
     assert classify_tic_contract(["unrecognized_tariff"]) == CONTRACT_UNKNOWN
 
     rules = compile_custom_rules(
@@ -270,6 +276,19 @@ async def test_all_profiles_matching_and_edge_cases(hass: HomeAssistant) -> None
     )
     assert prop_base_nonzero is not None
     assert prop_base_nonzero.unused_register is False
+
+    prop_base_unavailable = match_entity_proposal(
+        easf02,
+        zlinky_dev,
+        profile=PROFILE_LIXEE_ZLINKY_TIC,
+        naming_style=STYLE_HUMAN_ONLY,
+        language=LANG_FR,
+        tic_contract=CONTRACT_BASE,
+        is_three_phase=False,
+        entity_state="unavailable",
+    )
+    assert prop_base_unavailable is not None
+    assert prop_base_unavailable.unused_register is False
 
     prop_base_3p = match_entity_proposal(
         easf02,
@@ -592,6 +611,7 @@ async def test_engine_lifecycle_backups_overrides_orphans_and_errors(
         original_name="EASD01",
     )
     hass.states.async_set(easd01_nonzero.entity_id, "28069.75")
+    hass.states.async_set(easf02.entity_id, "0")
     erq1_pre_disabled = entity_reg.async_get_or_create(
         "sensor",
         "mqtt",
@@ -748,6 +768,7 @@ async def test_engine_lifecycle_backups_overrides_orphans_and_errors(
 
     # Orphaned backup detection & Repair issue creation
     entity_reg.async_remove(easf02.entity_id)
+    hass.states.async_remove(easf02.entity_id)
     orphan_preview = await engine.async_preview()
     assert easf02.entity_id in orphan_preview["orphaned_backups"]
     issue_reg = ir.async_get(hass)
@@ -870,3 +891,53 @@ async def test_full_z2m_zlinky_36_exposes_real_world_snapshot(hass: HomeAssistan
         entity_id = f"sensor.zlinky_tic_{suffix}"
         assert by_id[entity_id]["proposed_name"] == expected_name
         assert by_id[entity_id]["proposed_disable"] is expected_disable
+
+
+async def test_contract_priority_prefers_calendar_over_period_label(hass: HomeAssistant) -> None:
+    """NGTF (calendar) must win over LTARF (period label) regardless of registry order."""
+    mqtt_entry = MockConfigEntry(domain="mqtt", title="MQTT")
+    mqtt_entry.add_to_hass(hass)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Friendly Namer",
+        unique_id=DOMAIN,
+        data={
+            CONF_PROFILE: PROFILE_LIXEE_ZLINKY_TIC,
+            CONF_NAMING_STYLE: STYLE_HUMAN_ONLY,
+            CONF_LANGUAGE: LANG_FR,
+            CONF_NAME_PREFIX: "",
+            CONF_DISABLE_UNUSED: False,
+            CONF_CUSTOM_RULES: "",
+        },
+    )
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=mqtt_entry.entry_id,
+        identifiers={("mqtt", "zlinky_tempo")},
+        manufacturer="LiXee",
+        model="ZLinky_TIC",
+        name="ZLinky Tempo",
+    )
+    entity_reg = er.async_get(hass)
+    # LTARF registered first with an ambiguous 'HC' label, NGTF second with the real calendar
+    for suffix, label, state in (
+        ("current_price", "LTARF", "HC BLEU"),
+        ("current_tarif", "NGTF", "TEMPO"),
+        ("current_tier1_summ_delivered", "EASF01", "1234.5"),
+    ):
+        reg_entry = entity_reg.async_get_or_create(
+            "sensor",
+            "mqtt",
+            f"tempo_{suffix}",
+            suggested_object_id=f"zlinky_tempo_{suffix}",
+            device_id=device.id,
+            original_name=label,
+        )
+        hass.states.async_set(reg_entry.entity_id, state)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    preview = await entry.runtime_data.async_preview()
+    by_id = {item["entity_id"]: item for item in preview["items"]}
+    easf01_id = "sensor.zlinky_tempo_current_tier1_summ_delivered"
+    assert by_id[easf01_id]["proposed_name"] == "Index Tempo HC Bleu"

@@ -38,7 +38,7 @@ from .const import (
 )
 from .models import EntityBackupRecord, EntityPreviewItem
 from .profiles import (
-    ZLINKY_CONTRACT_REGISTERS,
+    ZLINKY_CONTRACT_PRIORITY,
     ZLINKY_THREE_PHASE_REGISTERS,
     CompiledCustomRule,
     EntityMatchProposal,
@@ -170,7 +170,7 @@ class FriendlyNamerEngine:
         device_reg: dr.DeviceRegistry,
     ) -> dict[str, tuple[str, bool]]:
         """Detect Enedis TIC contract and three-phase topology per ZLinky group."""
-        grouped_contract_states: dict[str, list[str]] = {}
+        grouped_contract_states: dict[str, list[tuple[int, str]]] = {}
         grouped_three_phase: dict[str, bool] = {}
 
         for entry in entity_reg.entities.values():
@@ -186,8 +186,9 @@ class FriendlyNamerEngine:
             canonical_key = resolve_zlinky_register_key(object_id, entry.original_name)
             state_obj = self._hass.states.get(entry.entity_id)
 
-            if canonical_key in ZLINKY_CONTRACT_REGISTERS and state_obj is not None:
-                grouped_contract_states[group_key].append(state_obj.state)
+            if canonical_key in ZLINKY_CONTRACT_PRIORITY and state_obj is not None:
+                priority = ZLINKY_CONTRACT_PRIORITY.index(canonical_key)
+                grouped_contract_states[group_key].append((priority, state_obj.state))
 
             if (
                 canonical_key in ZLINKY_THREE_PHASE_REGISTERS
@@ -199,10 +200,10 @@ class FriendlyNamerEngine:
 
         return {
             group_key: (
-                classify_tic_contract(raw_states),
+                classify_tic_contract([raw for _, raw in sorted(prioritized_states)]),
                 grouped_three_phase[group_key],
             )
-            for group_key, raw_states in grouped_contract_states.items()
+            for group_key, prioritized_states in grouped_contract_states.items()
         }
 
     def _collect_proposals(

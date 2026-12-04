@@ -18,7 +18,7 @@
           "naming_style": "Format appliqué aux noms conviviaux générés (libellé simple sans code technique par défaut).",
           "language": "Langue utilisée pour générer les noms conviviaux des entités.",
           "name_prefix": "Texte ajouté devant chaque nom généré (par ex. « ZLinky TIC » ou « {device} - »). Laissez vide pour garder un nom court propre.",
-          "disable_unused": "Marque les registres inutilisés (par exemple les index tarifaires inactifs en contrat Base monophasé) pour désactivation lors de l'application.",
+          "disable_unused": "Marque les registres inutilisés en contrat Base monophasé (index tarifaires vides et énergie réactive) pour désactivation lors de l'application. Les index contenant une valeur non nulle sont toujours conservés.",
           "custom_rules": "Une règle par ligne au format « motif_regex => remplacement ». Les lignes commençant par « # » sont ignorées."
         }
       },
@@ -38,7 +38,7 @@
           "naming_style": "Format appliqué aux noms conviviaux générés (libellé simple sans code technique par défaut).",
           "language": "Langue utilisée pour générer les noms conviviaux des entités.",
           "name_prefix": "Texte ajouté devant chaque nom généré (par ex. « ZLinky TIC » ou « {device} - »). Laissez vide pour garder un nom court propre.",
-          "disable_unused": "Marque les registres inutilisés (par exemple les index tarifaires inactifs en contrat Base monophasé) pour désactivation lors de l'application.",
+          "disable_unused": "Marque les registres inutilisés en contrat Base monophasé (index tarifaires vides et énergie réactive) pour désactivation lors de l'application. Les index contenant une valeur non nulle sont toujours conservés.",
           "custom_rules": "Une règle par ligne au format « motif_regex => remplacement ». Les lignes commençant par « # » sont ignorées."
         }
       }
@@ -70,7 +70,7 @@
           "naming_style": "Format appliqué aux noms conviviaux générés (libellé simple sans code technique par défaut).",
           "language": "Langue utilisée pour générer les noms conviviaux des entités.",
           "name_prefix": "Texte ajouté devant chaque nom généré (par ex. « ZLinky TIC » ou « {device} - »). Laissez vide pour garder un nom court propre.",
-          "disable_unused": "Marque les registres inutilisés (par exemple les index tarifaires inactifs en contrat Base monophasé) pour désactivation lors de l'application.",
+          "disable_unused": "Marque les registres inutilisés en contrat Base monophasé (index tarifaires vides et énergie réactive) pour désactivation lors de l'application. Les index contenant une valeur non nulle sont toujours conservés.",
           "custom_rules": "Une règle par ligne au format « motif_regex => remplacement ». Les lignes commençant par « # » sont ignorées."
         }
       }

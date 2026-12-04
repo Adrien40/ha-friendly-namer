@@ -31,6 +31,8 @@ RULE_SEPARATOR: Final = "=>"
 DEVICE_TOKEN_RE: Final = re.compile(r"\{device\}", re.IGNORECASE)
 TRAILING_EMPTY_SEP_RE: Final = re.compile(r"^[\s\-—:|/]+|[\s\-—:|/]+$")
 REGISTER_TOKEN_RE: Final = re.compile(r"[^a-z0-9]+")
+TEMPO_TOKENS: Final[tuple[str, ...]] = ("tempo", "bbr", "bleu", "blanc", "rouge")
+TEMPO_PERIOD_RE: Final = re.compile(r"h[cp]j[bwr]")
 
 
 class CustomRuleValidationError(ValueError):
@@ -738,7 +740,8 @@ ZLINKY_CONTRACT_OVERRIDES: Final[dict[str, dict[str, RegisterDefinition]]] = {
     },
 }
 
-ZLINKY_CONTRACT_REGISTERS: Final[frozenset[str]] = frozenset({"ngtf", "ltarf", "optarif", "ptec"})
+# Contract-bearing registers, most reliable first (calendar name before current period label)
+ZLINKY_CONTRACT_PRIORITY: Final[tuple[str, ...]] = ("ngtf", "optarif", "ltarf", "ptec")
 
 ZLINKY_THREE_PHASE_REGISTERS: Final[frozenset[str]] = frozenset(
     {
@@ -1000,31 +1003,43 @@ def match_register_suffix(object_id: str, ordered_keys: Sequence[str]) -> str | 
     return None
 
 
+def _normalize_register_token(raw_name: str | None) -> str | None:
+    """Normalize a display name such as 'CCASN-1' into a register token ('ccasn_1')."""
+    if not raw_name:
+        return None
+    return REGISTER_TOKEN_RE.sub("_", raw_name.strip().lower()).strip("_")
+
+
 def resolve_zlinky_register_key(
     object_id: str,
     original_name: str | None = None,
 ) -> str | None:
-    """Resolve an entity object_id or Z2M original_name to a canonical TIC register key."""
+    """Resolve an entity to a canonical TIC register key.
+
+    Precedence: exact TIC code in the integration-provided original_name (Zigbee2MQTT
+    labels such as 'IINST' or 'HCHC'), then object_id suffix (TIC code or Zigbee2MQTT
+    property alias), then original_name as a property alias.
+    """
+    name_token = _normalize_register_token(original_name)
+    if name_token in ZLINKY_REGISTERS:
+        return name_token
     suffix = match_register_suffix(object_id, _ZLINKY_ALL_KEYS_DESC)
     if suffix is not None:
         return ZLINKY_ALIASES.get(suffix, suffix)
-    if original_name:
-        token = REGISTER_TOKEN_RE.sub("_", original_name.strip().lower()).strip("_")
-        resolved = ZLINKY_ALIASES.get(token, token)
-        if resolved in ZLINKY_REGISTERS:
-            return resolved
-    return None
+    if name_token is None:
+        return None
+    return ZLINKY_ALIASES.get(name_token)
 
 
-def has_nonzero_numeric_state(raw_state: str | None) -> bool:
-    """Return True when raw_state parses as a finite non-zero float."""
+def is_zero_numeric_state(raw_state: str | None) -> bool:
+    """Return True only when raw_state is a reported numeric value equal to zero."""
     if raw_state is None:
         return False
     try:
         value = float(raw_state)
     except ValueError:
         return False
-    return value != 0.0 and math.isfinite(value)
+    return math.isfinite(value) and value == 0.0
 
 
 def apply_name_prefix(
@@ -1093,7 +1108,7 @@ def classify_tic_contract(raw_values: Sequence[str]) -> str:
         normalized = raw.strip().lower()
         if not normalized or normalized in {"unknown", "unavailable", "none"}:
             continue
-        if "tempo" in normalized or "bbr" in normalized:
+        if any(token in normalized for token in TEMPO_TOKENS) or TEMPO_PERIOD_RE.search(normalized):
             return CONTRACT_TEMPO
         if any(
             token in normalized
@@ -1164,17 +1179,20 @@ def _is_unused_zlinky_register(
     is_three_phase: bool,
     entity_state: str | None,
 ) -> bool:
-    """Determine whether a ZLinky register is unused and safe to disable."""
+    """Determine whether a ZLinky register is unused and safe to disable.
+
+    Energy indexes are only flagged when their state is a reported zero: a non-zero,
+    'unknown', 'unavailable', or missing state may hide historical energy data.
+    """
     if (
         tic_contract != CONTRACT_BASE
         or is_three_phase
         or canonical_key not in ZLINKY_BASE_UNUSED_REGISTERS
     ):
         return False
-    return not (
-        canonical_key in ZLINKY_NONZERO_PROTECTED_INDEXES
-        and has_nonzero_numeric_state(entity_state)
-    )
+    if canonical_key in ZLINKY_NONZERO_PROTECTED_INDEXES:
+        return is_zero_numeric_state(entity_state)
+    return True
 
 
 def match_entity_proposal(  # noqa: PLR0913

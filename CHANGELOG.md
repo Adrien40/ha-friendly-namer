@@ -4,6 +4,23 @@ All notable changes to **Friendly Namer** (`ha-friendly-namer`) are documented i
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Visual Lovelace card editor, 24-column default layout, colorful KPI tiles, and status/profile badges.
+- Optional friendly-name prefix (`name_prefix`) with static text or `{device}` token.
+- Embedded brand assets (`brand/icon.png`, `icon@2x.png`, `logo.png`, `logo@2x.png`) for Home Assistant 2026.3+.
+- ZLinky_TIC: all Zigbee2MQTT internal property names (`current_summ_delivered`, `apparent_power`, `rms_voltage`, `injected_v_a_max_n1`, …), `Linkquality`, short `_date` suffix, and detection from the integration-provided label (`EAST`, `CCASN-1`, `IINST`, …).
+
+### Changed
+- Natural human register labels and `human_only` as the default naming style.
+- ZLinky_TIC: single-phase meters now get `Tension`, `Courant`, `Tension moyenne` without the redundant "phase 1".
+- ZLinky_TIC: contract detection prioritizes the tariff calendar (`NGTF`, `OPTARIF`) over the current period label (`LTARF`, `PTEC`) and recognizes Tempo colors and periods.
+
+### Fixed
+- Fully translated card statuses, profile names, and WebSocket errors.
+- `disable_unused` no longer proposes disabling an energy index unless it reports exactly `0` (non-zero, `unknown`, or `unavailable` indexes are kept).
+
 ## [1.0.0] - 2026-11-25
 
 ### Added
