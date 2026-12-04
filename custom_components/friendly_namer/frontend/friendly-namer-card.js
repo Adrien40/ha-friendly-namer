@@ -1256,7 +1256,7 @@ class FriendlyNamerCard extends HTMLElement {
         }
         .fn-proposed-input {
           width: 100%;
-          min-width: 220px;
+          min-width: 340px;
           box-sizing: border-box;
         }
         .fn-proposed-input.is-overridden {
