@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
-from homeassistant.components.http import StaticPathConfig
+from homeassistant.components.http import StaticPathConfig  # type: ignore[attr-defined]
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.helpers import config_validation as cv
@@ -134,20 +134,20 @@ def _async_register_services(hass: HomeAssistant, engine: FriendlyNamerEngine) -
         DOMAIN,
         SERVICE_PREVIEW,
         handle_preview,
-        schema=PREVIEW_SERVICE_SCHEMA,
+        schema=PREVIEW_SERVICE_SCHEMA,  # type: ignore[arg-type]
         supports_response=SupportsResponse.ONLY,
     )
     hass.services.async_register(
         DOMAIN,
         SERVICE_APPLY,
         handle_apply,
-        schema=APPLY_SERVICE_SCHEMA,
+        schema=APPLY_SERVICE_SCHEMA,  # type: ignore[arg-type]
     )
     hass.services.async_register(
         DOMAIN,
         SERVICE_RESTORE,
         handle_restore,
-        schema=RESTORE_SERVICE_SCHEMA,
+        schema=RESTORE_SERVICE_SCHEMA,  # type: ignore[arg-type]
     )
 
 

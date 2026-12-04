@@ -144,7 +144,7 @@ class FriendlyNamerConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="user",
-            data_schema=_build_settings_schema(defaults),
+            data_schema=_build_settings_schema(defaults),  # type: ignore[arg-type]
             errors=errors,
         )
 
@@ -176,7 +176,7 @@ class FriendlyNamerConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=_build_settings_schema(current_values),
+            data_schema=_build_settings_schema(current_values),  # type: ignore[arg-type]
             errors=errors,
         )
 
@@ -203,6 +203,6 @@ class FriendlyNamerOptionsFlow(OptionsFlow):
 
         return self.async_show_form(
             step_id="init",
-            data_schema=_build_settings_schema(current_values),
+            data_schema=_build_settings_schema(current_values),  # type: ignore[arg-type]
             errors=errors,
         )

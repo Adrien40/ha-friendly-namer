@@ -174,7 +174,8 @@ class FriendlyNamerEngine:
         grouped_three_phase: dict[str, bool] = {}
 
         for entry in entity_reg.entities.values():
-            device = device_reg.async_get(entry.device_id) if entry.device_id else None
+            raw_device = device_reg.async_get(entry.device_id) if entry.device_id else None
+            device = raw_device if isinstance(raw_device, dr.DeviceEntry) else None
             if not is_zlinky_entity(entry, device):
                 continue
 
@@ -229,7 +230,8 @@ class FriendlyNamerEngine:
             key=lambda candidate: candidate.entity_id,
         )
         for entry in sorted_entries:
-            device = device_reg.async_get(entry.device_id) if entry.device_id else None
+            raw_device = device_reg.async_get(entry.device_id) if entry.device_id else None
+            device = raw_device if isinstance(raw_device, dr.DeviceEntry) else None
             group_key = entry.device_id or "__standalone__"
             tic_contract, is_three_phase = zlinky_context.get(
                 group_key,

@@ -64,7 +64,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
 
 
 @websocket_command(
-    {
+    {  # type: ignore[dict-item]
         vol.Required("type"): WS_TYPE_PREVIEW,
         vol.Optional(ATTR_PROFILE): vol.In(PROFILES),
         vol.Optional(ATTR_NAME_PREFIX): cv.string,
@@ -90,7 +90,7 @@ async def websocket_preview(
 
 
 @websocket_command(
-    {
+    {  # type: ignore[dict-item]
         vol.Required("type"): WS_TYPE_APPLY,
         vol.Optional(ATTR_ENTITY_IDS): vol.All(cv.ensure_list, [cv.entity_id]),
         vol.Optional(ATTR_OVERRIDES): {cv.entity_id: cv.string},
@@ -132,7 +132,7 @@ async def websocket_apply(
 
 
 @websocket_command(
-    {
+    {  # type: ignore[dict-item]
         vol.Required("type"): WS_TYPE_RESTORE,
         vol.Optional(ATTR_ENTITY_IDS): vol.All(cv.ensure_list, [cv.entity_id]),
     }
