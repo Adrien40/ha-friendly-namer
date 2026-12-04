@@ -1,0 +1,60 @@
+name: Bug report
+description: Something does not work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug.
+        Please check the Troubleshooting section of the README first.
+  - type: input
+    id: integration-version
+    attributes:
+      label: Integration version
+      placeholder: "0.1.2"
+    validations:
+      required: true
+  - type: input
+    id: ha-version
+    attributes:
+      label: Home Assistant version
+      placeholder: "2026.11.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: Installation method
+      options:
+        - Marketplace
+        - HACS
+        - Manual
+    validations:
+      required: true
+  - type: dropdown
+    id: profile
+    attributes:
+      label: Active profile
+      options:
+        - all
+        - lixee_zlinky_tic
+        - solaredge_modbus
+        - zigbee2mqtt_generic
+        - custom_rules
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected instead. Screenshots are welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics, logs, or browser console output
+      description: Download diagnostics from Settings > Devices & services > Friendly Namer, and include relevant Home Assistant logs or browser console messages. Remove anything private before pasting.
+      render: text
+    validations:
+      required: false
