@@ -378,6 +378,12 @@ class FriendlyNamerCardEditor extends HTMLElement {
           color: var(--secondary-text-color);
           border: 1px solid var(--divider-color);
         }
+        .card-version {
+          text-align: right;
+          font-size: 0.75em;
+          color: var(--secondary-text-color);
+          margin-top: 8px;
+        }
       </style>
       <div class="editor-grid">
         <div class="editor-header">
@@ -469,6 +475,7 @@ class FriendlyNamerCardEditor extends HTMLElement {
             <span class="hint">${escapeHtml(this._t("editorPrefixHint"))}</span>
           </div>
         </div>
+        <div class="card-version">Friendly Namer v${CARD_VERSION}</div>
       </div>
     `;
 
@@ -1519,12 +1526,18 @@ if (!customElements.get("friendly-namer-card")) {
   customElements.define("friendly-namer-card", FriendlyNamerCard);
 }
 
+console.info(
+  `%c Friendly Namer %c v${CARD_VERSION} `,
+  "color: white; background: #10b981; font-weight: 700; border-radius: 3px 0 0 3px;",
+  "color: #10b981; background: white; font-weight: 700; border-radius: 0 3px 3px 0;"
+);
+
 window.customCards = window.customCards || [];
 if (!window.customCards.some((card) => card.type === "friendly-namer-card")) {
   const pickerLang = detectBrowserLang();
   window.customCards.push({
     type: "friendly-namer-card",
-    name: CARD_I18N[pickerLang].defaultTitle,
+    name: `${CARD_I18N[pickerLang].defaultTitle} v${CARD_VERSION}`,
     description: CARD_I18N[pickerLang].cardPickerDescription,
     preview: true,
   });
