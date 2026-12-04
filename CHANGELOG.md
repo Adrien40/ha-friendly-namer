@@ -3,6 +3,18 @@
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.1] — 2026-12-04
+
+🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+
+### 🐛 Bug fixes
+- **Admin-only access**: enforced `@require_admin` on all WebSocket commands and `user.is_admin` checks on all service calls.
+- **Custom regex rules**: validated replacement backreferences (`\N`, `\g<name>`) at config time, made rule evaluation idempotent from `original_name`, and replaced the `.` heuristic with explicit `id:` prefix for full `entity_id` matching.
+- **Atomic backup persistence**: `async_apply` now saves backups inside a `try/finally` block.
+- **TIC Base contract**: recognized `TH..` (`PTEC`) as `CONTRACT_BASE`.
+
+🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+
 ## [0.1.0] — 2026-12-04
 
 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️

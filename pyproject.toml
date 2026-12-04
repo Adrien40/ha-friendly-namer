@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ha-friendly-namer"
-version = "0.1.0"
+version = "0.1.1"
 description = "Safe batch friendly-name manager and Lovelace preview card for Home Assistant entities."
 readme = "README.md"
 license = "GPL-3.0-or-later"
