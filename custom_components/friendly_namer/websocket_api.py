@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import voluptuous as vol
 from homeassistant.components import websocket_api
@@ -64,12 +64,15 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
 
 
 @websocket_command(
-    {  # type: ignore[dict-item]
-        vol.Required("type"): WS_TYPE_PREVIEW,
-        vol.Optional(ATTR_PROFILE): vol.In(PROFILES),
-        vol.Optional(ATTR_NAME_PREFIX): cv.string,
-        vol.Optional(ATTR_DISABLE_UNUSED): cv.boolean,
-    }
+    cast(
+        "dict[Any, Any]",
+        {
+            vol.Required("type"): WS_TYPE_PREVIEW,
+            vol.Optional(ATTR_PROFILE): vol.In(PROFILES),
+            vol.Optional(ATTR_NAME_PREFIX): cv.string,
+            vol.Optional(ATTR_DISABLE_UNUSED): cv.boolean,
+        },
+    )
 )
 @async_response
 async def websocket_preview(
@@ -90,14 +93,17 @@ async def websocket_preview(
 
 
 @websocket_command(
-    {  # type: ignore[dict-item]
-        vol.Required("type"): WS_TYPE_APPLY,
-        vol.Optional(ATTR_ENTITY_IDS): vol.All(cv.ensure_list, [cv.entity_id]),
-        vol.Optional(ATTR_OVERRIDES): {cv.entity_id: cv.string},
-        vol.Optional(ATTR_PROFILE): vol.In(PROFILES),
-        vol.Optional(ATTR_NAME_PREFIX): cv.string,
-        vol.Optional(ATTR_DISABLE_UNUSED): cv.boolean,
-    }
+    cast(
+        "dict[Any, Any]",
+        {
+            vol.Required("type"): WS_TYPE_APPLY,
+            vol.Optional(ATTR_ENTITY_IDS): vol.All(cv.ensure_list, [cv.entity_id]),
+            vol.Optional(ATTR_OVERRIDES): {cv.entity_id: cv.string},
+            vol.Optional(ATTR_PROFILE): vol.In(PROFILES),
+            vol.Optional(ATTR_NAME_PREFIX): cv.string,
+            vol.Optional(ATTR_DISABLE_UNUSED): cv.boolean,
+        },
+    )
 )
 @async_response
 async def websocket_apply(
@@ -132,10 +138,13 @@ async def websocket_apply(
 
 
 @websocket_command(
-    {  # type: ignore[dict-item]
-        vol.Required("type"): WS_TYPE_RESTORE,
-        vol.Optional(ATTR_ENTITY_IDS): vol.All(cv.ensure_list, [cv.entity_id]),
-    }
+    cast(
+        "dict[Any, Any]",
+        {
+            vol.Required("type"): WS_TYPE_RESTORE,
+            vol.Optional(ATTR_ENTITY_IDS): vol.All(cv.ensure_list, [cv.entity_id]),
+        },
+    )
 )
 @async_response
 async def websocket_restore(
