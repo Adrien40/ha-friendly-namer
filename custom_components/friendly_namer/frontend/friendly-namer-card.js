@@ -4,6 +4,8 @@
  * `<ha-icon>` Material Design Icons, expressive emojis, 24-column default grid, and WebSocket API.
  */
 
+const CARD_VERSION = "1.0.0";
+
 const CARD_I18N = {
   fr: {
     defaultTitle: "Friendly Namer",
@@ -356,8 +358,32 @@ class FriendlyNamerCardEditor extends HTMLElement {
           color: var(--secondary-text-color);
           line-height: 1.35;
         }
+        .editor-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 4px 2px 8px;
+          border-bottom: 1px solid var(--divider-color);
+        }
+        .editor-header-title {
+          font-weight: 700;
+          font-size: 1rem;
+        }
+        .editor-version-badge {
+          font-size: 0.75rem;
+          font-weight: 600;
+          padding: 2px 8px;
+          border-radius: 999px;
+          background: var(--secondary-background-color);
+          color: var(--secondary-text-color);
+          border: 1px solid var(--divider-color);
+        }
       </style>
       <div class="editor-grid">
+        <div class="editor-header">
+          <span class="editor-header-title">${escapeHtml(this._t("defaultTitle"))}</span>
+          <span class="editor-version-badge">v${CARD_VERSION}</span>
+        </div>
         <div class="section-card">
           <div class="section-title">
             <ha-icon icon="mdi:palette-outline"></ha-icon>
@@ -1298,6 +1324,15 @@ class FriendlyNamerCard extends HTMLElement {
           color: var(--secondary-text-color);
           font-size: 0.92rem;
         }
+        .card-footer {
+          display: flex;
+          justify-content: flex-end;
+          align-items: center;
+          margin-top: 10px;
+          font-size: 0.75rem;
+          color: var(--secondary-text-color);
+          opacity: 0.85;
+        }
       </style>
       <ha-card>
         <div class="header-row">
@@ -1468,6 +1503,7 @@ class FriendlyNamerCard extends HTMLElement {
                 `
           }
         </div>
+        <div class="card-footer">Friendly Namer v${CARD_VERSION}</div>
       </ha-card>
     `;
 
