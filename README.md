@@ -2,6 +2,10 @@
   <img src="custom_components/friendly_namer/brand/icon@2x.png" alt="Friendly Namer Logo" width="144" />
 </p>
 
+<p align="center">
+  <strong>English</strong> | <a href="README.fr.md">Français</a>
+</p>
+
 # Friendly Namer (`ha-friendly-namer`)
 
 **Friendly Namer** is a 100% local Home Assistant integration and embedded Lovelace card that detects cryptic technical entities, previews clear friendly names, applies batch updates safely, and restores original names in a single click — **without ever touching `entity_id` or `unique_id`**.
