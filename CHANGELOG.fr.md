@@ -5,6 +5,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [0.1.0] — 2026-12-04
 
+🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+
 ### ✨ Nouveautés
 - **Moteur de profils extensibles** (`lixee_zlinky_tic`, `solaredge_modbus`, `zigbee2mqtt_generic`, `custom_rules`, `all`) avec renommage 100 % non destructif (`entity_id` et `unique_id` jamais modifiés).
 - **ZLinky_TIC** : dictionnaire complet TIC Enedis Standard & Historique, toutes les propriétés MQTT internes Zigbee2MQTT (`current_summ_delivered`, `apparent_power`, `rms_voltage`, etc.), `Linkquality`, suffixe court `_date` et détection via le libellé d'origine (`EAST`, `CCASN-1`, `IINST`, etc.).
@@ -15,3 +17,5 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### 🐛 Corrections
 - `disable_unused` ne propose plus de désactiver un index énergétique tant qu'il ne vaut pas exactement `0` (les index non nuls, `unknown` ou `unavailable` sont toujours conservés).
+
+🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
