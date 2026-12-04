@@ -65,7 +65,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
 
 @websocket_command(
     cast(
-        "dict[Any, Any]",
+        "Any",
         {
             vol.Required("type"): WS_TYPE_PREVIEW,
             vol.Optional(ATTR_PROFILE): vol.In(PROFILES),
@@ -94,7 +94,7 @@ async def websocket_preview(
 
 @websocket_command(
     cast(
-        "dict[Any, Any]",
+        "Any",
         {
             vol.Required("type"): WS_TYPE_APPLY,
             vol.Optional(ATTR_ENTITY_IDS): vol.All(cv.ensure_list, [cv.entity_id]),
@@ -139,7 +139,7 @@ async def websocket_apply(
 
 @websocket_command(
     cast(
-        "dict[Any, Any]",
+        "Any",
         {
             vol.Required("type"): WS_TYPE_RESTORE,
             vol.Optional(ATTR_ENTITY_IDS): vol.All(cv.ensure_list, [cv.entity_id]),
