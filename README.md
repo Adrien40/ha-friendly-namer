@@ -171,3 +171,27 @@ pytest --cov=custom_components.friendly_namer --cov-branch --cov-report=term-mis
 ## License
 
 Distributed under the **GNU General Public License v3.0 or later** (`GPL-3.0-or-later`). See [LICENSE](LICENSE) for details.
+
+---
+
+### 🌐 Supported Languages
+
+The integration and embedded Lovelace card are fully available in **French** <img src="https://hatscripts.github.io/circle-flags/flags/fr.svg" width="16" valign="middle"> and **English** <img src="https://hatscripts.github.io/circle-flags/flags/gb.svg" width="16" valign="middle">.
+
+If you would like to see the integration translated into another language or contribute to a translation, feel free to open an [issue](https://github.com/Adrien40/ha-friendly-namer/issues) or contact me directly on GitHub.
+
+---
+
+### 🤝 Contributions and Support
+
+For bug reports or feature requests, please open an [Issue](https://github.com/Adrien40/ha-friendly-namer/issues) on this repository.
+
+### ⚖️ License and Disclaimer
+
+This project is licensed under the **GPLv3**. It is an independent, open-source project and is not officially affiliated with Enedis, LiXee, SolarEdge, or Zigbee2MQTT. Use of this software is at your own discretion.
+
+---
+
+**Developed with ❤️ by @Adrien40**
+
+<a href="https://www.buymeacoffee.com/adrien40"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" width="180"></a>

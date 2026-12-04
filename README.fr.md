@@ -70,3 +70,27 @@ Friendly Namer met uniquement à jour la propriété `name` dans le registre des
 2. Pour la carte, ajoutez la ressource `/friendly_namer/friendly-namer-card.js` (**Module JavaScript**) dans **Paramètres > Tableaux de bord > Ressources**, puis ajoutez **Friendly Namer** depuis le sélecteur de cartes.
 
 Voir aussi la [documentation anglaise complète](README.md) et le [journal des modifications](CHANGELOG.fr.md).
+
+---
+
+### 🌐 Langues supportées
+
+L'intégration et la carte Lovelace embarquée sont entièrement disponibles en **Français** <img src="https://hatscripts.github.io/circle-flags/flags/fr.svg" width="16" valign="middle"> et en **Anglais** <img src="https://hatscripts.github.io/circle-flags/flags/gb.svg" width="16" valign="middle">.
+
+Si vous souhaitez voir l'intégration traduite dans une autre langue ou contribuer à une traduction, n'hésitez pas à ouvrir une [issue](https://github.com/Adrien40/ha-friendly-namer/issues) ou à me contacter directement sur GitHub.
+
+---
+
+### 🤝 Contributions et Support
+
+Pour signaler un bug ou proposer une fonctionnalité, merci d'ouvrir une [Issue](https://github.com/Adrien40/ha-friendly-namer/issues) sur ce dépôt.
+
+### ⚖️ Licence et Avertissement
+
+Ce projet est sous licence **GPLv3**. Il s'agit d'un projet open-source indépendant, sans affiliation officielle avec Enedis, LiXee, SolarEdge ou Zigbee2MQTT. L'utilisation de ce logiciel se fait à votre entière discrétion.
+
+---
+
+**Développé avec ❤️ par @Adrien40**
+
+<a href="https://www.buymeacoffee.com/adrien40"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" width="180"></a>
