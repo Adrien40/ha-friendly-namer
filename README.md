@@ -1,21 +1,24 @@
+[![Français](https://img.shields.io/badge/Langue-Fran%C3%A7ais-blue)](README.fr.md) [![English](https://img.shields.io/badge/Language-English-red)](#)
+
 <p align="center">
   <img src="custom_components/friendly_namer/brand/icon@2x.png" alt="Friendly Namer Logo" width="144" />
 </p>
 
-<p align="center">
-  <strong>English</strong> | <a href="README.fr.md">Français</a>
-</p>
+# Friendly Namer for Home Assistant 🏷️
+[![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
+[![GitHub Release](https://img.shields.io/github/v/release/Adrien40/ha-friendly-namer)](https://github.com/Adrien40/ha-friendly-namer/releases)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://github.com/Adrien40/ha-friendly-namer/blob/main/LICENSE)
+[![Tests](https://img.shields.io/github/actions/workflow/status/Adrien40/ha-friendly-namer/tests.yaml?branch=main&label=tests)](https://github.com/Adrien40/ha-friendly-namer/actions/workflows/tests.yaml)
+[![HACS](https://img.shields.io/github/actions/workflow/status/Adrien40/ha-friendly-namer/hacs.yaml?branch=main&label=hacs)](https://github.com/Adrien40/ha-friendly-namer/actions/workflows/hacs.yaml)
+[![Hassfest](https://img.shields.io/github/actions/workflow/status/Adrien40/ha-friendly-namer/hassfest.yaml?branch=main&label=hassfest)](https://github.com/Adrien40/ha-friendly-namer/actions/workflows/hassfest.yaml)
+[![Linting](https://img.shields.io/github/actions/workflow/status/Adrien40/ha-friendly-namer/ruff.yaml?branch=main&label=lint)](https://github.com/Adrien40/ha-friendly-namer/actions/workflows/ruff.yaml)
+[![Typing](https://img.shields.io/github/actions/workflow/status/Adrien40/ha-friendly-namer/mypy.yaml?branch=main&label=mypy%20--strict)](https://github.com/Adrien40/ha-friendly-namer/actions/workflows/mypy.yaml)
 
-<p align="center">
-  <a href="https://github.com/Adrien40/ha-friendly-namer/releases"><img src="https://img.shields.io/github/v/release/Adrien40/ha-friendly-namer?style=for-the-badge" alt="GitHub Release" /></a>
-  <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg?style=for-the-badge" alt="HACS" /></a>
-  <a href="https://www.home-assistant.io/"><img src="https://img.shields.io/badge/Home%20Assistant-2026.3%2B-41BDF5.svg?style=for-the-badge&logo=home-assistant" alt="Home Assistant" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/Adrien40/ha-friendly-namer?style=for-the-badge" alt="License" /></a>
-</p>
+**Friendly Namer** is a 100% local Home Assistant integration and embedded Lovelace card that detects cryptic technical entities, previews clear friendly names, applies batch updates safely, and restores original names in a single click — **without ever touching `entity_id` or `unique_id`**. 🛡️
 
-# Friendly Namer (`ha-friendly-namer`)
+If you find this project useful, you can support its development 🙏
 
-**Friendly Namer** is a 100% local Home Assistant integration and embedded Lovelace card that detects cryptic technical entities, previews clear friendly names, applies batch updates safely, and restores original names in a single click — **without ever touching `entity_id` or `unique_id`**.
+<a href="https://www.buymeacoffee.com/adrien40"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" width="160"></a>
 
 ## Why Friendly Namer?
 
@@ -25,12 +28,12 @@ Selecting the right sensor in the Energy dashboard, automations, or Lovelace car
 
 ---
 
-## Key Features
+## ⚡ Overview
 
-- **Zero Identifier Mutation**: Never alters `entity_id` or `unique_id`.
-- **Idempotent Versioned Backups**: Saves `original_name` and `original_disabled_by` in `.storage/friendly_namer.backups` before the very first change; subsequent edits never overwrite the initial snapshot.
-- **One-Click Rollback**: Restores every modified entity back to its exact pre-intervention state (including `name=None` to revert to integration defaults).
-- **Built-In Profiles**:
+- 🛡️ **Zero Identifier Mutation**: Never alters `entity_id` or `unique_id`.
+- 💾 **Idempotent Versioned Backups**: Saves `original_name` and `original_disabled_by` in `.storage/friendly_namer.backups` before the very first change; subsequent edits never overwrite the initial snapshot.
+- ↩️ **One-Click Rollback**: Restores every modified entity back to its exact pre-intervention state (including `name=None` to revert to integration defaults).
+- 🧩 **Built-In Profiles**:
   - **LiXee ZLinky_TIC (`lixee_zlinky_tic`)**: Complete Enedis TIC Standard & Historical dictionary (single-phase and three-phase, Zigbee2MQTT internal properties & TIC codes, ZHA, plus `Linkquality`), with automatic contract & phase adaptation (`Base`, `HP/HC`, `Tempo`) and safe optional disabling of zero-valued unused registers.
   - **SolarEdge Modbus (`solaredge_modbus`)**: Clear labels for AC/DC power, energy, phase currents/voltages, temperature, inverter status, and active power limits.
   - **Zigbee2MQTT Multi-Channel (`zigbee2mqtt_generic`)**: Disambiguates numbered channels (`l1`–`l4`) and directional endpoints (`left`, `center`, `right`).
