@@ -6,7 +6,11 @@ from typing import TYPE_CHECKING, Any, cast
 
 import voluptuous as vol
 from homeassistant.components import websocket_api
-from homeassistant.components.websocket_api.decorators import async_response, websocket_command
+from homeassistant.components.websocket_api.decorators import (
+    async_response,
+    require_admin,
+    websocket_command,
+)
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
@@ -63,6 +67,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     hass.data[DATA_WS_REGISTERED] = True
 
 
+@require_admin
 @websocket_command(
     cast(
         "Any",
@@ -92,6 +97,7 @@ async def websocket_preview(
     connection.send_result(int(msg["id"]), result)
 
 
+@require_admin
 @websocket_command(
     cast(
         "Any",
@@ -137,6 +143,7 @@ async def websocket_apply(
     connection.send_result(msg_id, result)
 
 
+@require_admin
 @websocket_command(
     cast(
         "Any",

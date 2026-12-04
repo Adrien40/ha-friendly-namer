@@ -9,6 +9,7 @@ import voluptuous as vol
 from homeassistant.components.http import StaticPathConfig  # type: ignore[attr-defined]
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
@@ -106,10 +107,19 @@ async def _async_register_frontend_static_path(hass: HomeAssistant) -> None:
         hass.data[DATA_STATIC_PATH_REGISTERED] = True
 
 
+async def _async_ensure_admin(hass: HomeAssistant, call: ServiceCall) -> None:
+    """Ensure user-initiated service calls come from an administrator."""
+    if call.context.user_id:
+        user = await hass.auth.async_get_user(call.context.user_id)
+        if user is None or not user.is_admin:
+            raise Unauthorized(context=call.context)
+
+
 def _async_register_services(hass: HomeAssistant, engine: FriendlyNamerEngine) -> None:
     """Register domain services bound to the active FriendlyNamerEngine."""
 
     async def handle_preview(call: ServiceCall) -> ServiceResponse:
+        await _async_ensure_admin(hass, call)
         return await engine.async_preview(
             profile=call.data.get(ATTR_PROFILE),
             name_prefix=call.data.get(ATTR_NAME_PREFIX),
@@ -117,6 +127,7 @@ def _async_register_services(hass: HomeAssistant, engine: FriendlyNamerEngine) -
         )
 
     async def handle_apply(call: ServiceCall) -> None:
+        await _async_ensure_admin(hass, call)
         await engine.async_apply(
             entity_ids=call.data.get(ATTR_ENTITY_IDS),
             overrides=call.data.get(ATTR_OVERRIDES),
@@ -126,6 +137,7 @@ def _async_register_services(hass: HomeAssistant, engine: FriendlyNamerEngine) -
         )
 
     async def handle_restore(call: ServiceCall) -> None:
+        await _async_ensure_admin(hass, call)
         await engine.async_restore(
             entity_ids=call.data.get(ATTR_ENTITY_IDS),
         )

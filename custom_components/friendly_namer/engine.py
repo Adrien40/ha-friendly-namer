@@ -237,6 +237,7 @@ class FriendlyNamerEngine:
                 group_key,
                 (CONTRACT_UNKNOWN, False),
             )
+            backup = self._backups.get(entry.entity_id)
             state_obj = self._hass.states.get(entry.entity_id)
             proposal = match_entity_proposal(
                 entry,
@@ -248,13 +249,13 @@ class FriendlyNamerEngine:
                 tic_contract=tic_contract,
                 is_three_phase=is_three_phase,
                 entity_state=state_obj.state if state_obj is not None else None,
+                original_name=backup.original_name if backup is not None else entry.original_name,
                 custom_rules=custom_rules,
             )
             if proposal is None:
                 continue
 
             proposals[entry.entity_id] = proposal
-            backup = self._backups.get(entry.entity_id)
             has_backup = backup is not None
             currently_disabled = entry.disabled_by is not None
             proposed_disable = (
@@ -452,30 +453,31 @@ class FriendlyNamerEngine:
             disabled_ids: list[str] = []
             backups_dirty = False
 
-            for target_id in target_ids:
-                proposal = proposals.get(target_id)
-                desired_name = cleaned_overrides.get(target_id) or (
-                    proposal.proposed_name if proposal is not None else None
-                )
-                if desired_name is None:
-                    continue
+            try:
+                for target_id in target_ids:
+                    proposal = proposals.get(target_id)
+                    desired_name = cleaned_overrides.get(target_id) or (
+                        proposal.proposed_name if proposal is not None else None
+                    )
+                    if desired_name is None:
+                        continue
 
-                updated, disabled, backed_up = self._apply_single_entity(
-                    entity_reg,
-                    target_id,
-                    desired_name,
-                    proposal,
-                    effective_disable=effective_disable,
-                )
-                if updated:
-                    updated_ids.append(target_id)
-                if disabled:
-                    disabled_ids.append(target_id)
-                backups_dirty = backups_dirty or backed_up
-
-            if backups_dirty:
-                await self._async_save_backups()
-            self._sync_orphaned_backups_issue()
+                    updated, disabled, backed_up = self._apply_single_entity(
+                        entity_reg,
+                        target_id,
+                        desired_name,
+                        proposal,
+                        effective_disable=effective_disable,
+                    )
+                    if updated:
+                        updated_ids.append(target_id)
+                    if disabled:
+                        disabled_ids.append(target_id)
+                    backups_dirty = backups_dirty or backed_up
+            finally:
+                if backups_dirty:
+                    await self._async_save_backups()
+                self._sync_orphaned_backups_issue()
 
             return {
                 "updated": updated_ids,

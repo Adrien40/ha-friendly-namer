@@ -28,6 +28,9 @@ if TYPE_CHECKING:
     from homeassistant.helpers.entity_registry import RegistryEntry
 
 RULE_SEPARATOR: Final = "=>"
+RULE_ID_PREFIX: Final = "id:"
+BACKREF_NUM_RE: Final = re.compile(r"(?<!\\)\\([1-9]\d*)")
+BACKREF_NAMED_RE: Final = re.compile(r"(?<!\\)\\g<([^>]+)>")
 DEVICE_TOKEN_RE: Final = re.compile(r"\{device\}", re.IGNORECASE)
 TRAILING_EMPTY_SEP_RE: Final = re.compile(r"^[\s\-—:|/]+|[\s\-—:|/]+$")
 REGISTER_TOKEN_RE: Final = re.compile(r"[^a-z0-9]+")
@@ -1068,6 +1071,28 @@ def apply_name_prefix(
     return f"{cleaned_prefix} {base_name}"
 
 
+def _validate_replacement_template(
+    index: int,
+    pattern: re.Pattern[str],
+    replacement_str: str,
+) -> None:
+    """Validate numeric and named backreferences in a regex replacement template."""
+    for ref_match in BACKREF_NUM_RE.finditer(replacement_str):
+        group_num = int(ref_match.group(1))
+        if group_num > pattern.groups:
+            msg = f"Invalid group reference \\{group_num} (pattern has {pattern.groups} groups)"
+            raise CustomRuleValidationError(index, msg)
+    for named_match in BACKREF_NAMED_RE.finditer(replacement_str):
+        group_ref = named_match.group(1)
+        if group_ref.isdigit():
+            if int(group_ref) > pattern.groups:
+                msg = f"Invalid group reference \\g<{group_ref}>"
+                raise CustomRuleValidationError(index, msg)
+        elif group_ref not in pattern.groupindex:
+            msg = f"Unknown group name '{group_ref}'"
+            raise CustomRuleValidationError(index, msg)
+
+
 def compile_custom_rules(raw_rules: str) -> tuple[CompiledCustomRule, ...]:
     """Validate and compile newline-delimited 'regex => replacement' rules."""
     compiled: list[CompiledCustomRule] = []
@@ -1081,6 +1106,9 @@ def compile_custom_rules(raw_rules: str) -> tuple[CompiledCustomRule, ...]:
         pattern_part, replacement_part = raw_line.split(RULE_SEPARATOR, 1)
         pattern_str = pattern_part.strip()
         replacement_str = replacement_part.strip()
+        matches_full_entity_id = pattern_str.lower().startswith(RULE_ID_PREFIX)
+        if matches_full_entity_id:
+            pattern_str = pattern_str[len(RULE_ID_PREFIX) :].strip()
         if not pattern_str:
             msg = "Regular expression pattern must not be empty"
             raise CustomRuleValidationError(index, msg)
@@ -1092,11 +1120,13 @@ def compile_custom_rules(raw_rules: str) -> tuple[CompiledCustomRule, ...]:
         except re.error as err:
             raise CustomRuleValidationError(index, str(err)) from err
 
+        _validate_replacement_template(index, pattern, replacement_str)
+
         compiled.append(
             CompiledCustomRule(
                 pattern=pattern,
                 replacement=replacement_str,
-                matches_full_entity_id=r"\." in pattern_str or "." in pattern_str.split("[")[0],
+                matches_full_entity_id=matches_full_entity_id,
             )
         )
     return tuple(compiled)
@@ -1115,7 +1145,7 @@ def classify_tic_contract(raw_values: Sequence[str]) -> str:
             for token in ("hphc", "hp/hc", "hc", "heures creuses", "creuse", "pleine")
         ):
             return CONTRACT_HPHC
-        if "base" in normalized:
+        if "base" in normalized or normalized.startswith("th"):
             return CONTRACT_BASE
     return CONTRACT_UNKNOWN
 
@@ -1206,6 +1236,7 @@ def match_entity_proposal(  # noqa: PLR0913
     tic_contract: str = CONTRACT_UNKNOWN,
     is_three_phase: bool = False,
     entity_state: str | None = None,
+    original_name: str | None = None,
     custom_rules: Sequence[CompiledCustomRule] = (),
 ) -> EntityMatchProposal | None:
     """Compute a naming proposal for a single entity against the active profile(s)."""
@@ -1259,22 +1290,25 @@ def match_entity_proposal(  # noqa: PLR0913
                 )
 
         elif candidate == PROFILE_CUSTOM_RULES and custom_rules:
-            proposal = _apply_custom_rules(entry, object_id, custom_rules, name_prefix, device)
+            proposal = _apply_custom_rules(
+                entry, object_id, custom_rules, name_prefix, device, original_name
+            )
             if proposal is not None:
                 return proposal
 
     return None
 
 
-def _apply_custom_rules(
+def _apply_custom_rules(  # noqa: PLR0913, PLR0917
     entry: RegistryEntry,
     object_id: str,
     custom_rules: Sequence[CompiledCustomRule],
     name_prefix: str = "",
     device: DeviceEntry | None = None,
+    original_name: str | None = None,
 ) -> EntityMatchProposal | None:
-    """Evaluate compiled regex rules against an entity's name or identifier."""
-    source_name = entry.name if entry.name is not None else entry.original_name
+    """Evaluate compiled regex rules against an entity's original name or identifier."""
+    source_name = original_name if original_name is not None else entry.original_name
     for rule in custom_rules:
         if source_name and rule.pattern.search(source_name):
             transformed = rule.pattern.sub(rule.replacement, source_name).strip()

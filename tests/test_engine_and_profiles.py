@@ -147,9 +147,10 @@ def test_profile_helpers_prefix_and_custom_rule_validation() -> None:
     assert classify_tic_contract(["HC BLEU"]) == CONTRACT_TEMPO
     assert classify_tic_contract(["HPJR"]) == CONTRACT_TEMPO
     assert classify_tic_contract(["unrecognized_tariff"]) == CONTRACT_UNKNOWN
+    assert classify_tic_contract(["TH.."]) == CONTRACT_BASE
 
     rules = compile_custom_rules(
-        "\n# Comment line\n^sensor\\.shelly_(\\w+)$ => Shelly \\1\ntemp_(\\d+) => Sonde \\1\n"
+        "\n# Comment line\nid:^sensor\\.shelly_(\\w+)$ => Shelly \\1\ntemp_(\\d+) => Sonde \\1\n"
     )
     assert len(rules) == 2
     assert rules[0].matches_full_entity_id is True
@@ -167,6 +168,18 @@ def test_profile_helpers_prefix_and_custom_rule_validation() -> None:
 
     with pytest.raises(CustomRuleValidationError):
         compile_custom_rules("[broken => Valid")
+
+    with pytest.raises(CustomRuleValidationError):
+        compile_custom_rules("^(temp)_(\\d+)$ => \\3")
+
+    with pytest.raises(CustomRuleValidationError):
+        compile_custom_rules("^(temp)_(\\d+)$ => \\g<3>")
+
+    with pytest.raises(CustomRuleValidationError):
+        compile_custom_rules("^(?P<name>temp)$ => \\g<missing>")
+
+    valid_named = compile_custom_rules("^(?P<n>temp)_(\\d+)$ => \\g<n> \\g<2>")
+    assert len(valid_named) == 1
 
 
 async def test_all_profiles_matching_and_edge_cases(hass: HomeAssistant) -> None:
@@ -484,7 +497,7 @@ async def test_all_profiles_matching_and_edge_cases(hass: HomeAssistant) -> None
         "(x)?Board Temp 2 => \\1\n"
         "Board Temp (\\d+) => Carte Sonde \\1\n"
         "(y)?shelly_em_power => \\1\n"
-        "^sensor\\.shelly_em_power$ => Shelly Puissance\n"
+        "id:^sensor\\.shelly_em_power$ => Shelly Puissance\n"
     )
     matched_name = match_entity_proposal(
         esp_switch,

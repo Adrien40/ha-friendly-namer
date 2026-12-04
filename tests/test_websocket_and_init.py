@@ -8,6 +8,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
+from homeassistant.core import Context
+from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
@@ -94,6 +97,28 @@ async def test_services_websocket_unload_and_remove(
     assert hass.services.has_service(DOMAIN, SERVICE_PREVIEW)
     assert hass.services.has_service(DOMAIN, SERVICE_APPLY)
     assert hass.services.has_service(DOMAIN, SERVICE_RESTORE)
+
+    # Non-admin user is rejected on service calls, admin user succeeds
+    non_admin = await hass.auth.async_create_user("viewer", group_ids=[])
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(
+            DOMAIN,
+            SERVICE_PREVIEW,
+            {},
+            blocking=True,
+            return_response=True,
+            context=Context(user_id=non_admin.id),
+        )
+    admin_user = await hass.auth.async_create_user("admin", group_ids=["system-admin"])
+    admin_preview = await hass.services.async_call(
+        DOMAIN,
+        SERVICE_PREVIEW,
+        {},
+        blocking=True,
+        return_response=True,
+        context=Context(user_id=admin_user.id),
+    )
+    assert admin_preview is not None
 
     # Service calls: preview -> apply -> restore
     preview_resp = await hass.services.async_call(
