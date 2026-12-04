@@ -4,7 +4,7 @@
  * `<ha-icon>` Material Design Icons, expressive emojis, 24-column default grid, and WebSocket API.
  */
 
-const CARD_VERSION = "0.1.1";
+const CARD_VERSION = "0.1.2";
 
 const CARD_I18N = {
   fr: {

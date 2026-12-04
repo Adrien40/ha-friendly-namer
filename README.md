@@ -13,6 +13,7 @@
 [![Hassfest](https://img.shields.io/github/actions/workflow/status/Adrien40/ha-friendly-namer/hassfest.yaml?branch=main&label=hassfest)](https://github.com/Adrien40/ha-friendly-namer/actions/workflows/hassfest.yaml)
 [![Linting](https://img.shields.io/github/actions/workflow/status/Adrien40/ha-friendly-namer/ruff.yaml?branch=main&label=lint)](https://github.com/Adrien40/ha-friendly-namer/actions/workflows/ruff.yaml)
 [![Typing](https://img.shields.io/github/actions/workflow/status/Adrien40/ha-friendly-namer/mypy.yaml?branch=main&label=mypy%20--strict)](https://github.com/Adrien40/ha-friendly-namer/actions/workflows/mypy.yaml)
+[![Quality Scale](https://img.shields.io/badge/HA%20Quality%20Scale-Platinum-e5e4e2)](https://github.com/Adrien40/ha-friendly-namer/blob/main/custom_components/friendly_namer/quality_scale.yaml)
 
 **Friendly Namer** is a 100% local Home Assistant integration and embedded Lovelace card that detects cryptic technical entities, previews clear friendly names, applies batch updates safely, and restores original names in a single click — **without ever touching `entity_id` or `unique_id`**. 🛡️
 
@@ -20,7 +21,7 @@ If you find this project useful, you can support its development 🙏
 
 <a href="https://www.buymeacoffee.com/adrien40"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" width="160"></a>
 
-## Why Friendly Namer?
+## 💡 Why Friendly Namer?
 
 With Home Assistant's modern entity naming (`has_entity_name`), many local integrations (Zigbee2MQTT, ZHA, Modbus, ESPHome) create entities whose technical IDs contain register codes (`sensor.zlinky_tic_east`, `sensor.zlinky_tic_easf01`, `switch.relay_l1`) while displaying generic friendly names derived solely from their device class (`Energy`, `Power`, `Switch`).
 
@@ -48,14 +49,23 @@ Selecting the right sensor in the Energy dashboard, automations, or Lovelace car
 
 ---
 
-## Installation
+## ✅ Supported Integrations & Devices
+
+- **LiXee ZLinky_TIC** (via **Zigbee2MQTT** or **ZHA**, Enedis TIC Standard & Historical, single-phase & three-phase, Base / HP-HC / Tempo contracts)
+- **SolarEdge Modbus** inverters (AC/DC power, energy, phase currents/voltages, temperature, inverter status, power limits)
+- **Zigbee2MQTT / ZHA multi-channel devices** (numbered `l1`–`l4` and directional `left`/`center`/`right` endpoints)
+- **Any Home Assistant integration** via **Custom Regex Rules (`custom_rules`)**
+
+---
+
+## 🚀 Installation
 
 ### Via HACS (Recommended)
 
-1. Open **HACS** in Home Assistant.
-2. Go to **Integrations**, open the top-right menu (`⋮`), and select **Custom repositories**.
-3. Add `https://github.com/Adrien40/ha-friendly-namer` with category **Integration**.
-4. Install **Friendly Namer** and restart Home Assistant.
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Adrien40&repository=ha-friendly-namer&category=integration)
+
+1. Click the button above (or open **HACS > Integrations > `⋮` > Custom repositories** and add `https://github.com/Adrien40/ha-friendly-namer` as **Integration**).
+2. Install **Friendly Namer** and restart Home Assistant.
 
 ### Manual Installation
 
@@ -64,7 +74,7 @@ Selecting the right sensor in the Energy dashboard, automations, or Lovelace car
 
 ---
 
-## Configuration
+## ⚙️ Configuration
 
 1. Navigate to **Settings > Devices & services > Add integration**.
 2. Search for **Friendly Namer** and select it.
@@ -79,7 +89,7 @@ All settings can be updated at any time via **Configure** (Options Flow) or **Re
 
 ---
 
-## Embedded Lovelace Card Setup
+## 🖥️ Embedded Lovelace Card Setup
 
 Friendly Namer automatically registers `/friendly_namer/friendly-namer-card.js` when loaded.
 
@@ -107,7 +117,7 @@ From the card you can:
 
 ---
 
-## Services
+## 🛠️ Services
 
 ### `friendly_namer.preview`
 
@@ -148,7 +158,55 @@ data:
 
 ---
 
-## Troubleshooting
+## 🎯 Use Cases
+
+- **Clean Energy Dashboard setup**: Replace cryptic ZLinky TIC codes (`EAST`, `EASF01`, `SINSTS`) with readable French or English labels without breaking long-term energy statistics.
+- **Multi-channel Zigbee switches**: Distinguish `l1`–`l4` or `left`/`right` endpoints immediately in automations and voice assistants.
+- **Safe experimentation**: Preview every rename before applying, override individual names inline, and roll back to exact original names in one click if needed.
+
+---
+
+## 🤖 Automation Examples
+
+Preview pending renames from a script using `response_variable` and notify an administrator when new cryptic entities appear:
+
+```yaml
+script:
+  check_friendly_namer_pending:
+    alias: Check Friendly Namer pending entities
+    sequence:
+      - action: friendly_namer.preview
+        data:
+          profile: all
+        response_variable: preview_result
+      - condition: template
+        value_template: "{{ preview_result.pending_count > 0 }}"
+      - action: notify.persistent_notification
+        data:
+          title: Friendly Namer
+          message: "{{ preview_result.pending_count }} entity(ies) can be renamed."
+```
+
+---
+
+## ⚠️ Known Limitations
+
+- **Administrator-only actions**: All services (`preview`, `apply`, `restore`) and WebSocket commands require Home Assistant administrator privileges.
+- **Entity Registry scope only**: Friendly Namer updates only the `name` and optional `disabled_by` attributes in the Entity Registry; it never renames `entity_id`, `unique_id`, or device names.
+- **Manual Lovelace resource registration**: Home Assistant requires adding `/friendly_namer/friendly-namer-card.js` once under **Settings > Dashboards > Resources** before using the embedded card.
+
+---
+
+## 🗑️ Uninstalling
+
+1. *(Optional)* If you want to revert renamed entities to their original names first, run `friendly_namer.restore` (or click **Restore originals** in the card).
+2. Remove the **Friendly Namer** integration under **Settings > Devices & services** (this automatically cleans up any Repair issues and the `.storage/friendly_namer.backups` file).
+3. Remove `/friendly_namer/friendly-namer-card.js` from **Settings > Dashboards > Resources** and delete the card from your dashboards.
+4. Remove **Friendly Namer** from **HACS** (or delete `<config>/custom_components/friendly_namer`) and restart Home Assistant.
+
+---
+
+## 🐛 Troubleshooting
 
 - **Card displays `Custom element doesn't exist: friendly-namer-card`**:
   Verify that the Friendly Namer integration is configured under **Settings > Devices & services**, confirm `/friendly_namer/friendly-namer-card.js` is added as a **JavaScript Module** resource, and reload your browser cache (`Ctrl+F5`).
@@ -159,7 +217,7 @@ data:
 
 ---
 
-## Development & Quality Checks
+## 🧪 Development & Quality Checks
 
 ```bash
 ruff check .
@@ -167,10 +225,6 @@ ruff format --check .
 mypy custom_components tests
 pytest --cov=custom_components.friendly_namer --cov-branch --cov-report=term-missing --cov-fail-under=100
 ```
-
-## License
-
-Distributed under the **GNU General Public License v3.0 or later** (`GPL-3.0-or-later`). See [LICENSE](LICENSE) for details.
 
 ---
 

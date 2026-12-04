@@ -1,0 +1,237 @@
+# Integration Quality Scale status for Friendly Namer.
+#
+# Rule list: https://developers.home-assistant.io/docs/core/integration-quality-scale/rules
+#
+# Every status below was assessed against the repository itself and guarded by
+# tests/test_quality_scale.py so this file cannot drift from the code or CI.
+rules:
+  # --- Bronze ---------------------------------------------------------------
+  action-setup:
+    status: done
+    comment: >-
+      Services (preview, apply, restore) are registered once in async_setup()
+      and never removed on unload, with CONFIG_SCHEMA =
+      config_entry_only_config_schema(DOMAIN).
+  appropriate-polling:
+    status: exempt
+    comment: >-
+      Local on-demand Entity Registry utility; this integration performs no
+      polling or background data fetching.
+  brands:
+    status: done
+    comment: >-
+      Ships local brand/ assets (icon.png, icon@2x.png, logo.png, logo@2x.png)
+      supported natively by Home Assistant 2026.3+.
+  common-modules:
+    status: done
+    comment: >-
+      Shared const.py, models.py, profiles.py, engine.py, and websocket_api.py
+      modules cleanly separate concerns.
+  config-flow-test-coverage:
+    status: done
+    comment: >-
+      tests/test_config_flow.py covers user setup, duplicate abort, invalid
+      custom regex recovery, options flow reload, and reconfigure flow at 100%
+      line and branch coverage.
+  config-flow:
+    status: done
+    comment: >-
+      Full UI config flow (unique_id = DOMAIN, single_config_entry = true),
+      reconfigure flow, and OptionsFlowWithReload with field data_description
+      in strings.json and translations.
+  dependency-transparency:
+    status: done
+    comment: >-
+      No external PyPI runtime dependencies; relies only on Home Assistant core
+      components (http, websocket_api).
+  docs-actions:
+    status: done
+    comment: >-
+      README documents preview, apply, and restore services with parameters and
+      YAML examples.
+  docs-triggers:
+    status: exempt
+    comment: This integration does not provide device triggers.
+  docs-conditions:
+    status: exempt
+    comment: This integration does not provide device conditions.
+  docs-high-level-description:
+    status: done
+    comment: README sections "Why Friendly Namer?" and "Overview".
+  docs-installation-instructions:
+    status: done
+    comment: README section "Installation" (HACS and manual installation).
+  docs-removal-instructions:
+    status: done
+    comment: README sections "Uninstalling" and "Désinstallation".
+  entity-event-setup:
+    status: exempt
+    comment: This service integration creates no entity platforms.
+  entity-unique-id:
+    status: exempt
+    comment: This service integration creates no entities.
+  has-entity-name:
+    status: exempt
+    comment: This service integration creates no entities.
+  runtime-data:
+    status: done
+    comment: >-
+      FriendlyNamerEngine is stored on entry.runtime_data using the typed
+      FriendlyNamerConfigEntry = ConfigEntry[FriendlyNamerEngine] alias.
+  test-before-configure:
+    status: done
+    comment: >-
+      Custom regex rules and replacement backreferences are validated during the
+      config, options, and reconfigure flows before saving.
+  test-before-setup:
+    status: exempt
+    comment: >-
+      Purely local registry utility using Home Assistant Store; there is no
+      external device or remote service to probe during setup.
+  unique-config-entry:
+    status: done
+    comment: >-
+      single_config_entry is true in manifest.json, and async_step_user sets
+      unique_id = DOMAIN and calls _abort_if_unique_id_configured().
+
+  # --- Silver ---------------------------------------------------------------
+  action-exceptions:
+    status: done
+    comment: >-
+      Service handlers raise translated ServiceValidationError
+      (integration_not_loaded) when no config entry is loaded, Unauthorized for
+      non-admin users, and translated HomeAssistantError (entity_not_found) when
+      targeting unknown entity IDs.
+  config-entry-unloading:
+    status: done
+    comment: >-
+      async_unload_entry cleanly unloads the entry without removing domain
+      services; FriendlyNamerOptionsFlow uses OptionsFlowWithReload for single
+      reloads; async_remove_entry cleans up repair issues and backup storage.
+  docs-configuration-parameters:
+    status: done
+    comment: >-
+      README section "Configuration" documents all options (profile,
+      naming_style, language, name_prefix, disable_unused, custom_rules).
+  docs-installation-parameters:
+    status: done
+    comment: >-
+      README section "Configuration" documents all initial setup parameters.
+  entity-unavailable:
+    status: exempt
+    comment: This service integration creates no entities.
+  integration-owner:
+    status: done
+    comment: manifest.json lists @Adrien40 in codeowners.
+  log-when-unavailable:
+    status: exempt
+    comment: Purely local service with no remote device or external endpoint.
+  parallel-updates:
+    status: exempt
+    comment: This service integration defines no entity platforms.
+  reauthentication-flow:
+    status: exempt
+    comment: No credentials or external authentication are used.
+  test-coverage:
+    status: done
+    comment: >-
+      100% line and branch coverage across all modules, enforced in CI via
+      pytest --cov-branch --cov-fail-under=100.
+
+  # --- Gold -----------------------------------------------------------------
+  devices:
+    status: exempt
+    comment: >-
+      Service utility operating on existing entities from other integrations;
+      creates no devices of its own.
+  diagnostics:
+    status: done
+    comment: >-
+      diagnostics.py provides both async_get_config_entry_diagnostics and
+      async_get_device_diagnostics, covered by tests/test_diagnostics.py.
+  discovery-update-info:
+    status: exempt
+    comment: Purely local service integration with no discovery mechanism.
+  discovery:
+    status: exempt
+    comment: Purely local service integration; configured manually by the user.
+  docs-data-update:
+    status: exempt
+    comment: >-
+      On-demand local Entity Registry utility; no periodic polling or push
+      updates occur.
+  docs-examples:
+    status: done
+    comment: README section "Automation Examples".
+  docs-known-limitations:
+    status: done
+    comment: README section "Known Limitations".
+  docs-supported-devices:
+    status: done
+    comment: README section "Supported Integrations & Devices".
+  docs-supported-functions:
+    status: done
+    comment: >-
+      README sections "Overview", "Embedded Lovelace Card Setup", and
+      "Services".
+  docs-troubleshooting:
+    status: done
+    comment: README section "Troubleshooting".
+  docs-use-cases:
+    status: done
+    comment: README section "Use Cases".
+  dynamic-devices:
+    status: exempt
+    comment: This service integration creates no devices.
+  entity-category:
+    status: exempt
+    comment: This service integration creates no entities.
+  entity-device-class:
+    status: exempt
+    comment: This service integration creates no entities.
+  entity-disabled-by-default:
+    status: exempt
+    comment: This service integration creates no entities.
+  entity-translations:
+    status: exempt
+    comment: This service integration creates no entities.
+  exception-translations:
+    status: done
+    comment: >-
+      All user-facing HomeAssistantError and ServiceValidationError exceptions
+      use translation_domain and translation_key (entity_not_found,
+      integration_not_loaded), verified across strings.json, en.json, and
+      fr.json.
+  icon-translations:
+    status: done
+    comment: >-
+      icons.json defines icons for all three service actions (preview, apply,
+      restore).
+  reconfiguration-flow:
+    status: done
+    comment: >-
+      async_step_reconfigure updates entry data, clears stale options, and
+      reloads cleanly without touching stored backups.
+  repair-issues:
+    status: done
+    comment: >-
+      Raises and clears the orphaned_backups Repair issue when backed-up
+      entities are removed from Home Assistant.
+  stale-devices:
+    status: exempt
+    comment: This service integration creates no devices.
+
+  # --- Platinum -------------------------------------------------------------
+  async-dependency:
+    status: exempt
+    comment: >-
+      No external third-party runtime libraries; all Home Assistant storage,
+      registry, HTTP, and WebSocket operations are native asyncio.
+  inject-websession:
+    status: exempt
+    comment: This integration makes no outbound HTTP requests.
+  strict-typing:
+    status: done
+    comment: >-
+      Ships py.typed, uses typed FriendlyNamerConfigEntry for runtime_data, and
+      passes mypy --strict with zero errors (enforced in CI by mypy.yaml).

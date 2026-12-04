@@ -3,6 +3,21 @@
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.2] — 2026-12-04
+
+🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+
+### 🧰 Maintenance
+- **Platinum Integration Quality Scale**: declared `"quality_scale": "platinum"` in `manifest.json`, added `quality_scale.yaml` covering all 54 rules and automated guard tests (`tests/test_quality_scale.py`).
+- **Action lifecycle (`action-setup` & `action-exceptions`)**: registered domain services once in `async_setup()`, kept them registered across unload, and raised a translated `ServiceValidationError` (`integration_not_loaded`) when no config entry is loaded.
+- **Options reload**: switched `FriendlyNamerOptionsFlow` to `OptionsFlowWithReload` to avoid duplicate reloads on reconfigure.
+
+### 📚 Documentation
+- Added *Supported Integrations & Devices*, *Use Cases*, *Automation Examples*, *Known Limitations*, and *Uninstalling* sections to both READMEs, plus the Platinum Quality Scale badge and *Open in HACS* button.
+- Removed the duplicate License section from `README.md`.
+
+🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+
 ## [0.1.1] — 2026-12-04
 
 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️

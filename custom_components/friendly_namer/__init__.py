@@ -9,7 +9,7 @@ import voluptuous as vol
 from homeassistant.components.http import StaticPathConfig  # type: ignore[attr-defined]
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
-from homeassistant.exceptions import Unauthorized
+from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
@@ -22,6 +22,7 @@ from .const import (
     ATTR_PROFILE,
     DATA_STATIC_PATH_REGISTERED,
     DOMAIN,
+    ERROR_NOT_LOADED,
     FRONTEND_FILENAME,
     FRONTEND_URL_PATH,
     ISSUE_ORPHANED_BACKUPS,
@@ -68,8 +69,9 @@ RESTORE_SERVICE_SCHEMA = vol.Schema(
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:  # noqa: ARG001
-    """Set up the Friendly Namer domain."""
+    """Set up the Friendly Namer domain and register domain actions once."""
     async_register_websocket_commands(hass)
+    _async_register_services(hass)
     return True
 
 
@@ -85,9 +87,6 @@ async def async_setup_entry(
     entry.runtime_data = engine
 
     await _async_register_frontend_static_path(hass)
-    _async_register_services(hass, engine)
-
-    entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True
 
 
@@ -115,11 +114,24 @@ async def _async_ensure_admin(hass: HomeAssistant, call: ServiceCall) -> None:
             raise Unauthorized(context=call.context)
 
 
-def _async_register_services(hass: HomeAssistant, engine: FriendlyNamerEngine) -> None:
-    """Register domain services bound to the active FriendlyNamerEngine."""
+def _get_loaded_engine(hass: HomeAssistant) -> FriendlyNamerEngine:
+    """Return the active FriendlyNamerEngine or raise a translated validation error."""
+    loaded_entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    if not loaded_entries:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key=ERROR_NOT_LOADED,
+        )
+    engine: FriendlyNamerEngine = loaded_entries[0].runtime_data
+    return engine
+
+
+def _async_register_services(hass: HomeAssistant) -> None:
+    """Register domain services once in async_setup (HA Quality Scale action-setup)."""
 
     async def handle_preview(call: ServiceCall) -> ServiceResponse:
         await _async_ensure_admin(hass, call)
+        engine = _get_loaded_engine(hass)
         return await engine.async_preview(
             profile=call.data.get(ATTR_PROFILE),
             name_prefix=call.data.get(ATTR_NAME_PREFIX),
@@ -128,6 +140,7 @@ def _async_register_services(hass: HomeAssistant, engine: FriendlyNamerEngine) -
 
     async def handle_apply(call: ServiceCall) -> None:
         await _async_ensure_admin(hass, call)
+        engine = _get_loaded_engine(hass)
         await engine.async_apply(
             entity_ids=call.data.get(ATTR_ENTITY_IDS),
             overrides=call.data.get(ATTR_OVERRIDES),
@@ -138,6 +151,7 @@ def _async_register_services(hass: HomeAssistant, engine: FriendlyNamerEngine) -
 
     async def handle_restore(call: ServiceCall) -> None:
         await _async_ensure_admin(hass, call)
+        engine = _get_loaded_engine(hass)
         await engine.async_restore(
             entity_ids=call.data.get(ATTR_ENTITY_IDS),
         )
@@ -163,21 +177,11 @@ def _async_register_services(hass: HomeAssistant, engine: FriendlyNamerEngine) -
     )
 
 
-async def _async_update_listener(
-    hass: HomeAssistant,
-    entry: FriendlyNamerConfigEntry,
-) -> None:
-    """Reload the config entry when options are updated."""
-    await hass.config_entries.async_reload(entry.entry_id)
-
-
 async def async_unload_entry(
-    hass: HomeAssistant,
+    hass: HomeAssistant,  # noqa: ARG001
     entry: FriendlyNamerConfigEntry,  # noqa: ARG001
 ) -> bool:
-    """Unload a Friendly Namer config entry and unregister services."""
-    for service_name in (SERVICE_PREVIEW, SERVICE_APPLY, SERVICE_RESTORE):
-        hass.services.async_remove(DOMAIN, service_name)
+    """Unload a Friendly Namer config entry while keeping domain actions registered."""
     return True
 
 

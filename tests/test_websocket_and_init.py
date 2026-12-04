@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from homeassistant.core import Context
-from homeassistant.exceptions import Unauthorized
+from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
@@ -209,13 +209,34 @@ async def test_services_websocket_unload_and_remove(
     issue_reg = ir.async_get(hass)
     assert issue_reg.async_get_issue(DOMAIN, ISSUE_ORPHANED_BACKUPS) is not None
 
-    # Unload config entry: services removed and WS commands return translated 'not_loaded'
+    # Unload config entry: domain actions remain registered (action-setup) and
+    # raise a translated ServiceValidationError while unloaded (action-exceptions);
+    # WS commands also return translated 'not_loaded'.
     assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
     await hass.async_block_till_done()
 
-    assert not hass.services.has_service(DOMAIN, SERVICE_PREVIEW)
-    assert not hass.services.has_service(DOMAIN, SERVICE_APPLY)
-    assert not hass.services.has_service(DOMAIN, SERVICE_RESTORE)
+    assert hass.services.has_service(DOMAIN, SERVICE_PREVIEW)
+    assert hass.services.has_service(DOMAIN, SERVICE_APPLY)
+    assert hass.services.has_service(DOMAIN, SERVICE_RESTORE)
+
+    with pytest.raises(ServiceValidationError) as preview_err:
+        await hass.services.async_call(
+            DOMAIN,
+            SERVICE_PREVIEW,
+            {},
+            blocking=True,
+            return_response=True,
+        )
+    assert preview_err.value.translation_domain == DOMAIN
+    assert preview_err.value.translation_key == ERROR_NOT_LOADED
+
+    with pytest.raises(ServiceValidationError) as apply_err:
+        await hass.services.async_call(DOMAIN, SERVICE_APPLY, {}, blocking=True)
+    assert apply_err.value.translation_key == ERROR_NOT_LOADED
+
+    with pytest.raises(ServiceValidationError) as restore_err:
+        await hass.services.async_call(DOMAIN, SERVICE_RESTORE, {}, blocking=True)
+    assert restore_err.value.translation_key == ERROR_NOT_LOADED
 
     for cmd_type in (WS_TYPE_PREVIEW, WS_TYPE_APPLY, WS_TYPE_RESTORE):
         await ws_client.send_json_auto_id({"type": cmd_type})

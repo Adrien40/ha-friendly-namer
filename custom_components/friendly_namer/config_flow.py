@@ -5,7 +5,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
 from homeassistant.core import callback
 from homeassistant.helpers.selector import (
     BooleanSelector,
@@ -181,7 +186,7 @@ class FriendlyNamerConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
 
-class FriendlyNamerOptionsFlow(OptionsFlow):
+class FriendlyNamerOptionsFlow(OptionsFlowWithReload):
     """Handle runtime options updates for Friendly Namer."""
 
     async def async_step_init(

@@ -3,6 +3,21 @@
 Toutes les modifications notables du projet sont documentées dans ce fichier.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.1.2] — 2026-12-04
+
+🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+
+### 🧰 Maintenance
+- **Échelle de qualité Platine (Integration Quality Scale)** : ajout de `"quality_scale": "platinum"` dans `manifest.json`, création de `quality_scale.yaml` (54 règles évaluées) et de tests garde-fous (`tests/test_quality_scale.py`).
+- **Cycle de vie des services (`action-setup` & `action-exceptions`)** : enregistrement unique dans `async_setup()`, conservation au déchargement et levée d'une `ServiceValidationError` traduite (`integration_not_loaded`) lorsqu'aucune entrée n'est chargée.
+- **Rechargement des options** : passage de `FriendlyNamerOptionsFlow` à `OptionsFlowWithReload` pour éviter les doubles rechargements lors d'une reconfiguration.
+
+### 📚 Documentation
+- Ajout des sections *Intégrations et appareils pris en charge*, *Cas d'usage*, *Exemples d'automatisations*, *Limites connues* et *Désinstallation* dans les deux README, ainsi que du badge Platine et du bouton *Ouvrir dans HACS*.
+- Suppression du doublon de section Licence dans `README.md`.
+
+🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+
 ## [0.1.1] — 2026-12-04
 
 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️

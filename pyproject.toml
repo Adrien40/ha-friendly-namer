@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ha-friendly-namer"
-version = "0.1.1"
+version = "0.1.2"
 description = "Safe batch friendly-name manager and Lovelace preview card for Home Assistant entities."
 readme = "README.md"
 license = "GPL-3.0-or-later"
@@ -49,7 +49,7 @@ exclude_also = [
 ]
 
 [tool.mypy]
-python_version = "3.13"
+python_version = "3.14"
 strict = true
 namespace_packages = true
 explicit_package_bases = true
@@ -62,6 +62,7 @@ module = [
   "pytest_homeassistant_custom_component.*",
   "pytest_socket.*",
   "voluptuous.*",
+  "yaml.*",
 ]
 ignore_missing_imports = true
 

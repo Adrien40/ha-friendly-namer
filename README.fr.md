@@ -13,6 +13,7 @@
 [![Hassfest](https://img.shields.io/github/actions/workflow/status/Adrien40/ha-friendly-namer/hassfest.yaml?branch=main&label=hassfest)](https://github.com/Adrien40/ha-friendly-namer/actions/workflows/hassfest.yaml)
 [![Linting](https://img.shields.io/github/actions/workflow/status/Adrien40/ha-friendly-namer/ruff.yaml?branch=main&label=lint)](https://github.com/Adrien40/ha-friendly-namer/actions/workflows/ruff.yaml)
 [![Typing](https://img.shields.io/github/actions/workflow/status/Adrien40/ha-friendly-namer/mypy.yaml?branch=main&label=mypy%20--strict)](https://github.com/Adrien40/ha-friendly-namer/actions/workflows/mypy.yaml)
+[![Quality Scale](https://img.shields.io/badge/HA%20Quality%20Scale-Platinum-e5e4e2)](https://github.com/Adrien40/ha-friendly-namer/blob/main/custom_components/friendly_namer/quality_scale.yaml)
 
 **Friendly Namer** est une intégration Home Assistant 100 % locale accompagnée d'une carte Lovelace embarquée qui détecte les entités aux noms techniques cryptiques, prévisualise des noms conviviaux clairs, applique les renommages par lot en toute sécurité et restaure les noms d'origine en un clic — **sans jamais modifier `entity_id` ni `unique_id`**. 🛡️
 
@@ -43,14 +44,23 @@ Si ce projet vous est utile, vous pouvez soutenir son développement 🙏
 
 ---
 
-## 📦 Installation
+## ✅ Intégrations et appareils pris en charge
+
+- **LiXee ZLinky_TIC** (via **Zigbee2MQTT** ou **ZHA**, TIC Enedis Standard & Historique, monophasé et triphasé, contrats Base / HP-HC / Tempo)
+- **Onduleurs SolarEdge Modbus** (puissances/énergies AC/DC, tensions/courants par phase, température, statut, limites de puissance)
+- **Appareils multi-canaux Zigbee2MQTT / ZHA** (voies numérotées `l1`–`l4` et directionnelles `left`/`center`/`right`)
+- **Toute intégration Home Assistant** via les **Règles regex personnalisées (`custom_rules`)**
+
+---
+
+## 🚀 Installation
 
 ### Via HACS (recommandé)
 
-1. Ouvrez **HACS** dans Home Assistant.
-2. Allez dans **Intégrations**, ouvrez le menu (`⋮`) en haut à droite et sélectionnez **Dépôts personnalisés**.
-3. Ajoutez `https://github.com/Adrien40/ha-friendly-namer` avec la catégorie **Intégration**.
-4. Installez **Friendly Namer** et redémarrez Home Assistant.
+[![Ouvrir votre instance Home Assistant et ouvrir un dépôt dans le Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Adrien40&repository=ha-friendly-namer&category=integration)
+
+1. Cliquez sur le bouton ci-dessus (ou ouvrez **HACS > Intégrations > `⋮` > Dépôts personnalisés** et ajoutez `https://github.com/Adrien40/ha-friendly-namer` avec la catégorie **Intégration**).
+2. Installez **Friendly Namer** et redémarrez Home Assistant.
 
 ### Installation manuelle
 
@@ -154,7 +164,55 @@ La carte embarquée communique via trois commandes WebSocket enregistrées :
 
 ---
 
-## 🔧 Dépannage
+## 🎯 Cas d'usage
+
+- **Tableau de bord Énergie propre** : remplacer les codes techniques ZLinky TIC (`EAST`, `EASF01`, `SINSTS`) par des libellés clairs en français ou en anglais sans casser les statistiques long terme.
+- **Interrupteurs Zigbee multi-canaux** : différencier immédiatement les voies `l1`–`l4` ou `left`/`right` dans vos automatisations et assistants vocaux.
+- **Modifications sans risque** : prévisualiser chaque renommage avant application, ajuster certains noms en ligne et revenir aux noms d'origine exacts en un clic si besoin.
+
+---
+
+## 🤖 Exemples d'automatisations
+
+Prévisualiser les renommages en attente dans un script avec `response_variable` et notifier l'administrateur dès que de nouvelles entités techniques apparaissent :
+
+```yaml
+script:
+  check_friendly_namer_pending:
+    alias: Vérifier les entités Friendly Namer en attente
+    sequence:
+      - action: friendly_namer.preview
+        data:
+          profile: all
+        response_variable: preview_result
+      - condition: template
+        value_template: "{{ preview_result.pending_count > 0 }}"
+      - action: notify.persistent_notification
+        data:
+          title: Friendly Namer
+          message: "{{ preview_result.pending_count }} entité(s) prête(s) à être renommée(s)."
+```
+
+---
+
+## ⚠️ Limites connues
+
+- **Actions réservées aux administrateurs** : tous les services (`preview`, `apply`, `restore`) et les commandes WebSocket nécessitent un compte administrateur Home Assistant.
+- **Portée limitée au registre d'entités** : Friendly Namer modifie uniquement les attributs `name` et (en option) `disabled_by` dans le registre d'entités ; il ne modifie jamais les `entity_id`, `unique_id` ou noms d'appareils.
+- **Ajout manuel de la ressource Lovelace** : Home Assistant impose d'ajouter une fois `/friendly_namer/friendly-namer-card.js` dans **Paramètres > Tableaux de bord > Ressources** pour utiliser la carte embarquée.
+
+---
+
+## 🗑️ Désinstallation
+
+1. *(Optionnel)* Si vous souhaitez d'abord rétablir les noms d'origine, lancez `friendly_namer.restore` (ou cliquez sur **Restaurer les noms d'origine** dans la carte).
+2. Supprimez l'intégration **Friendly Namer** dans **Paramètres > Appareils et services** (cela supprime automatiquement les alertes de réparation et le fichier `.storage/friendly_namer.backups`).
+3. Retirez `/friendly_namer/friendly-namer-card.js` dans **Paramètres > Tableaux de bord > Ressources** et retirez la carte de vos tableaux de bord.
+4. Désinstallez **Friendly Namer** dans **HACS** (ou supprimez `<config>/custom_components/friendly_namer`) puis redémarrez Home Assistant.
+
+---
+
+## 🐛 Dépannage
 
 - **La carte affiche `Custom element doesn't exist: friendly-namer-card`** :
   Vérifiez que l'intégration Friendly Namer est bien configurée dans **Paramètres > Appareils et services**, que `/friendly_namer/friendly-namer-card.js` est ajouté en tant que **Module JavaScript**, puis videz le cache du navigateur (`Ctrl+F5`).
