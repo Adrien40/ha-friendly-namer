@@ -6,6 +6,13 @@
   <strong>English</strong> | <a href="README.fr.md">Français</a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/Adrien40/ha-friendly-namer/releases"><img src="https://img.shields.io/github/v/release/Adrien40/ha-friendly-namer?style=for-the-badge" alt="GitHub Release" /></a>
+  <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg?style=for-the-badge" alt="HACS" /></a>
+  <a href="https://www.home-assistant.io/"><img src="https://img.shields.io/badge/Home%20Assistant-2026.3%2B-41BDF5.svg?style=for-the-badge&logo=home-assistant" alt="Home Assistant" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Adrien40/ha-friendly-namer?style=for-the-badge" alt="License" /></a>
+</p>
+
 # Friendly Namer (`ha-friendly-namer`)
 
 **Friendly Namer** is a 100% local Home Assistant integration and embedded Lovelace card that detects cryptic technical entities, previews clear friendly names, applies batch updates safely, and restores original names in a single click — **without ever touching `entity_id` or `unique_id`**.
