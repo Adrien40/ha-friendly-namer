@@ -5,7 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.1.2] — 2026-12-04
 
-🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+# 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
 
 ### 🧰 Maintenance
 - **Platinum Integration Quality Scale**: declared `"quality_scale": "platinum"` in `manifest.json`, added `quality_scale.yaml` covering all 54 rules and automated guard tests (`tests/test_quality_scale.py`).
@@ -16,11 +16,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added *Supported Integrations & Devices*, *Use Cases*, *Automation Examples*, *Known Limitations*, and *Uninstalling* sections to both READMEs, plus the Platinum Quality Scale badge and *Open in HACS* button.
 - Removed the duplicate License section from `README.md`.
 
-🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+# 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
 
 ## [0.1.1] — 2026-12-04
 
-🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+# 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
 
 ### 🐛 Bug fixes
 - **Admin-only access**: enforced `@require_admin` on all WebSocket commands and `user.is_admin` checks on all service calls.
@@ -28,11 +28,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Atomic backup persistence**: `async_apply` now saves backups inside a `try/finally` block.
 - **TIC Base contract**: recognized `TH..` (`PTEC`) as `CONTRACT_BASE`.
 
-🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+# 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
 
 ## [0.1.0] — 2026-12-04
 
-🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+# 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
 
 ### ✨ New features
 - **Extensible device profile engine** (`lixee_zlinky_tic`, `solaredge_modbus`, `zigbee2mqtt_generic`, `custom_rules`, `all`) with 100% non-destructive renaming (`entity_id` and `unique_id` are never modified).
@@ -45,4 +45,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### 🐛 Bug fixes
 - `disable_unused` only flags an energy index when it reports exactly `0` (non-zero, `unknown`, or `unavailable` indexes are always preserved).
 
-🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+# 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️

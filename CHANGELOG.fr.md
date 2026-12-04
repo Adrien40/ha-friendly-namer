@@ -5,7 +5,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [0.1.2] — 2026-12-04
 
-🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+# 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
 
 ### 🧰 Maintenance
 - **Échelle de qualité Platine (Integration Quality Scale)** : ajout de `"quality_scale": "platinum"` dans `manifest.json`, création de `quality_scale.yaml` (54 règles évaluées) et de tests garde-fous (`tests/test_quality_scale.py`).
@@ -16,11 +16,11 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Ajout des sections *Intégrations et appareils pris en charge*, *Cas d'usage*, *Exemples d'automatisations*, *Limites connues* et *Désinstallation* dans les deux README, ainsi que du badge Platine et du bouton *Ouvrir dans HACS*.
 - Suppression du doublon de section Licence dans `README.md`.
 
-🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+# 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
 
 ## [0.1.1] — 2026-12-04
 
-🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+# 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
 
 ### 🐛 Corrections
 - **Accès administrateur requis** : ajout de `@require_admin` sur les 3 commandes WebSocket et vérification `user.is_admin` sur les 3 services.
@@ -28,11 +28,11 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - **Sauvegarde atomique** : `async_apply` persiste les sauvegardes dans un bloc `try/finally`.
 - **Contrat TIC Base** : reconnaissance de `TH..` (`PTEC`) comme `CONTRACT_BASE`.
 
-🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+# 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
 
 ## [0.1.0] — 2026-12-04
 
-🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+# 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
 
 ### ✨ Nouveautés
 - **Moteur de profils extensibles** (`lixee_zlinky_tic`, `solaredge_modbus`, `zigbee2mqtt_generic`, `custom_rules`, `all`) avec renommage 100 % non destructif (`entity_id` et `unique_id` jamais modifiés).
@@ -45,4 +45,4 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 ### 🐛 Corrections
 - `disable_unused` ne propose plus de désactiver un index énergétique tant qu'il ne vaut pas exactement `0` (les index non nuls, `unknown` ou `unavailable` sont toujours conservés).
 
-🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+# 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
