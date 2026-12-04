@@ -23,4 +23,4 @@ jobs:
       - name: Check Lovelace card syntax
         run: node --check custom_components/friendly_namer/frontend/friendly-namer-card.js
       - name: Run pytest with 100% coverage
-        run: pytest --cov=custom_components.friendly_namer --cov-branch --cov-report=term-missing --cov-fail-under=100
+        run: python -m pytest --cov=custom_components.friendly_namer --cov-branch --cov-report=term-missing --cov-fail-under=100

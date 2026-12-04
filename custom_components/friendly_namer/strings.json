@@ -167,7 +167,7 @@
   },
   "exceptions": {
     "entity_not_found": {
-      "message": "Entity '{entity_id}' was not found in the Home Assistant Entity Registry."
+      "message": "Entity {entity_id} was not found in the Home Assistant Entity Registry."
     },
     "integration_not_loaded": {
       "message": "Friendly Namer integration is not loaded."
