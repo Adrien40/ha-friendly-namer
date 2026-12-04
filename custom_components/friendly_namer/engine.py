@@ -249,7 +249,11 @@ class FriendlyNamerEngine:
                 tic_contract=tic_contract,
                 is_three_phase=is_three_phase,
                 entity_state=state_obj.state if state_obj is not None else None,
-                original_name=backup.original_name if backup is not None else entry.original_name,
+                original_name=(
+                    backup.original_name or entry.original_name
+                    if backup is not None
+                    else entry.name or entry.original_name
+                ),
                 custom_rules=custom_rules,
             )
             if proposal is None:

@@ -29,8 +29,6 @@ if TYPE_CHECKING:
 
 RULE_SEPARATOR: Final = "=>"
 RULE_ID_PREFIX: Final = "id:"
-BACKREF_NUM_RE: Final = re.compile(r"(?<!\\)\\([1-9]\d*)")
-BACKREF_NAMED_RE: Final = re.compile(r"(?<!\\)\\g<([^>]+)>")
 DEVICE_TOKEN_RE: Final = re.compile(r"\{device\}", re.IGNORECASE)
 TRAILING_EMPTY_SEP_RE: Final = re.compile(r"^[\s\-—:|/]+|[\s\-—:|/]+$")
 REGISTER_TOKEN_RE: Final = re.compile(r"[^a-z0-9]+")
@@ -1076,21 +1074,17 @@ def _validate_replacement_template(
     pattern: re.Pattern[str],
     replacement_str: str,
 ) -> None:
-    """Validate numeric and named backreferences in a regex replacement template."""
-    for ref_match in BACKREF_NUM_RE.finditer(replacement_str):
-        group_num = int(ref_match.group(1))
-        if group_num > pattern.groups:
-            msg = f"Invalid group reference \\{group_num} (pattern has {pattern.groups} groups)"
-            raise CustomRuleValidationError(index, msg)
-    for named_match in BACKREF_NAMED_RE.finditer(replacement_str):
-        group_ref = named_match.group(1)
-        if group_ref.isdigit():
-            if int(group_ref) > pattern.groups:
-                msg = f"Invalid group reference \\g<{group_ref}>"
-                raise CustomRuleValidationError(index, msg)
-        elif group_ref not in pattern.groupindex:
-            msg = f"Unknown group name '{group_ref}'"
-            raise CustomRuleValidationError(index, msg)
+    """Validate a regex replacement template using Python's own re engine."""
+    names_by_index = {group_idx: name for name, group_idx in pattern.groupindex.items()}
+    group_specs = [
+        f"(?P<{names_by_index[group_idx]}>)" if group_idx in names_by_index else "()"
+        for group_idx in range(1, pattern.groups + 1)
+    ]
+    probe = re.compile("".join(group_specs))
+    try:
+        probe.sub(replacement_str, "", count=1)
+    except (re.error, IndexError) as err:
+        raise CustomRuleValidationError(index, str(err)) from err
 
 
 def compile_custom_rules(raw_rules: str) -> tuple[CompiledCustomRule, ...]:
@@ -1308,7 +1302,11 @@ def _apply_custom_rules(  # noqa: PLR0913, PLR0917
     original_name: str | None = None,
 ) -> EntityMatchProposal | None:
     """Evaluate compiled regex rules against an entity's original name or identifier."""
-    source_name = original_name if original_name is not None else entry.original_name
+    source_name = (
+        original_name
+        if original_name is not None
+        else (entry.name if entry.name is not None else entry.original_name)
+    )
     for rule in custom_rules:
         if source_name and rule.pattern.search(source_name):
             transformed = rule.pattern.sub(rule.replacement, source_name).strip()

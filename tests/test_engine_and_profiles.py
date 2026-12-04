@@ -181,6 +181,13 @@ def test_profile_helpers_prefix_and_custom_rule_validation() -> None:
     valid_named = compile_custom_rules("^(?P<n>temp)_(\\d+)$ => \\g<n> \\g<2>")
     assert len(valid_named) == 1
 
+    valid_escapes = compile_custom_rules("^(temp)_(\\d+)$ => \\1\\n\\t\\\\")
+    assert len(valid_escapes) == 1
+
+    for bad_template in ("^foo$ => \\d", "^foo$ => \\q", "^foo$ => C:\\x", "^foo$ => trailing\\"):
+        with pytest.raises(CustomRuleValidationError):
+            compile_custom_rules(bad_template)
+
 
 async def test_all_profiles_matching_and_edge_cases(hass: HomeAssistant) -> None:
     """Test ZLinky, SolarEdge, Zigbee2MQTT, prefixes, and custom rules matching branches."""
@@ -966,3 +973,60 @@ async def test_contract_priority_prefers_calendar_over_period_label(hass: HomeAs
     by_id = {item["entity_id"]: item for item in preview["items"]}
     easf01_id = "sensor.zlinky_tempo_current_tier1_summ_delivered"
     assert by_id[easf01_id]["proposed_name"] == "Index Tempo HC Bleu"
+
+
+async def test_custom_rules_idempotent_with_preexisting_user_name(hass: HomeAssistant) -> None:
+    """Custom rules keep pre-existing user-customized names and stay idempotent across applies."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Friendly Namer",
+        unique_id=DOMAIN,
+        data={
+            CONF_PROFILE: PROFILE_CUSTOM_RULES,
+            CONF_NAMING_STYLE: STYLE_HUMAN_ONLY,
+            CONF_LANGUAGE: LANG_FR,
+            CONF_NAME_PREFIX: "",
+            CONF_DISABLE_UNUSED: False,
+            CONF_CUSTOM_RULES: "^(.*)$ => Salon \\1",
+        },
+    )
+    entry.add_to_hass(hass)
+
+    entity_reg = er.async_get(hass)
+    light_entry = entity_reg.async_get_or_create(
+        "light",
+        "hue",
+        "hue_applique_1",
+        suggested_object_id="applique",
+        original_name="Applique",
+    )
+    entity_reg.async_update_entity(light_entry.entity_id, name="Ma Applique")
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    engine = entry.runtime_data
+
+    # Before first apply: uses user's pre-existing custom name
+    first_preview = await engine.async_preview()
+    first_item = next(i for i in first_preview["items"] if i["entity_id"] == light_entry.entity_id)
+    assert first_item["proposed_name"] == "Salon Ma Applique"
+    assert first_item["status"] == STATUS_PENDING
+
+    # First apply: renames to 'Salon Ma Applique' and backs up 'Ma Applique'
+    first_apply = await engine.async_apply(entity_ids=[light_entry.entity_id])
+    assert first_apply["updated"] == [light_entry.entity_id]
+    assert entity_reg.async_get(light_entry.entity_id).name == "Salon Ma Applique"  # type: ignore[union-attr]
+
+    # Second preview/apply: remains idempotent and applied
+    second_preview = await engine.async_preview()
+    second_item = next(
+        i for i in second_preview["items"] if i["entity_id"] == light_entry.entity_id
+    )
+    assert second_item["proposed_name"] == "Salon Ma Applique"
+    assert second_item["status"] == STATUS_APPLIED
+    second_apply = await engine.async_apply(entity_ids=[light_entry.entity_id])
+    assert second_apply["updated"] == []
+
+    # Restore brings back exact user name 'Ma Applique'
+    await engine.async_restore(entity_ids=[light_entry.entity_id])
+    assert entity_reg.async_get(light_entry.entity_id).name == "Ma Applique"  # type: ignore[union-attr]
