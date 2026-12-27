@@ -1,6 +1,7 @@
 {
   "domain": "friendly_namer",
   "name": "Friendly Namer",
+  "categories": ["helpers"],
   "codeowners": ["@Adrien40"],
   "config_flow": true,
   "dependencies": ["http", "websocket_api"],
