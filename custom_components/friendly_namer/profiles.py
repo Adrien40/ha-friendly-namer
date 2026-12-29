@@ -1175,7 +1175,7 @@ def is_zigbee_multichannel_entity(entry: RegistryEntry, device: DeviceEntry | No
     if platform in {"mqtt", "zha"}:
         return True
     if device is not None:
-        identifiers = {domain.lower() for domain, _ in device.identifiers}
+        identifiers = {identifier[0].lower() for identifier in device.identifiers}
         if identifiers & {"mqtt", "zha", "zigbee2mqtt"}:
             return True
     return False

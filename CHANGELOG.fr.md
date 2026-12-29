@@ -3,6 +3,22 @@
 Toutes les modifications notables du projet sont documentées dans ce fichier.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.1.3] — 2026-12-29
+
+# 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+
+### 🐛 Corrections
+- **Identifiants d'appareils à 3 éléments** : correction d'un `ValueError` dans `is_zigbee_multichannel_entity` dès qu'un appareil de Home Assistant possède un identifiant à 3 éléments (pouvait bloquer la prévisualisation, l'application et les diagnostics avec le profil `all`).
+- **Règles regex personnalisées** : les séquences de remplacement invalides (comme `\d`) sont désormais rejetées dès la configuration au lieu d'échouer lors de la prévisualisation.
+
+### 📚 Documentation
+- Précision dans les deux README et la description de l'option : `disable_unused` conserve les index tarifaires non nuls (`EASF02`–`EASF10`, `EASD01`–`EASD04`) mais propose toujours de désactiver les registres d'énergie réactive (`ERQ1`–`ERQ4`) en contrat Base monophasé.
+
+### 🧰 Maintenance
+- Ajout de `"categories": ["helpers"]` dans `manifest.json`.
+
+# 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+
 ## [0.1.2] — 2026-12-04
 
 # 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️

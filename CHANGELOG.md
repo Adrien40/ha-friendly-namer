@@ -3,6 +3,22 @@
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.3] — 2026-12-29
+
+# 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+
+### 🐛 Bug fixes
+- **Multi-part device identifiers**: fixed a `ValueError` in `is_zigbee_multichannel_entity` when any device in Home Assistant has a 3-part identifier tuple (could break preview, apply, and diagnostics under the `all` profile).
+- **Custom regex rules**: invalid replacement escapes (such as `\d`) are now rejected during configuration instead of failing at preview time.
+
+### 📚 Documentation
+- Clarified in both READMEs and option descriptions that `disable_unused` keeps non-zero tariff indexes (`EASF02`–`EASF10`, `EASD01`–`EASD04`) while always flagging reactive energy registers (`ERQ1`–`ERQ4`) on single-phase Base contracts.
+
+### 🧰 Maintenance
+- Added `"categories": ["helpers"]` to `manifest.json`.
+
+# 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️
+
 ## [0.1.2] — 2026-12-04
 
 # 🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️🏷️

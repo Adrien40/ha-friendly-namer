@@ -80,7 +80,7 @@ Si ce projet vous est utile, vous pouvez soutenir son développement 🙏
    - **Style de nommage** : `human_only`, `descriptive_with_code` ou `compact_with_code`.
    - **Langue de nommage** : Français (`fr`) ou Anglais (`en`).
    - **Préfixe des noms** : texte optionnel ou `{device}`.
-   - **Désactiver les registres inutilisés** : marque les registres inutilisés en contrat Base monophasé (`EASF02`–`EASF10`, `EASD01`–`EASD04`, `ERQ1`–`ERQ4`) uniquement s'ils valent exactement `0` (tout index non nul, `unknown` ou `unavailable` est conservé).
+   - **Désactiver les registres inutilisés** : marque les registres inutilisés en contrat Base monophasé pour désactivation lors de l'application : les index tarifaires (`EASF02`–`EASF10`, `EASD01`–`EASD04`) uniquement s'ils valent exactement `0` (tout index non nul, `unknown` ou `unavailable` est conservé), et les registres d'énergie réactive (`ERQ1`–`ERQ4`, non facturés aux particuliers) quelle que soit leur valeur.
    - **Règles regex personnalisées** : règles `motif => remplacement` séparées par des retours à la ligne (ex. `^Temp (\d+)$ => Sonde \1`).
 
 Tous les réglages sont modifiables à chaud via **Configurer** ou **Reconfigurer** sans jamais perdre les sauvegardes existantes.

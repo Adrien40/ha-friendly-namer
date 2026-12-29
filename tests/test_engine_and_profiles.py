@@ -1030,3 +1030,58 @@ async def test_custom_rules_idempotent_with_preexisting_user_name(hass: HomeAssi
     # Restore brings back exact user name 'Ma Applique'
     await engine.async_restore(entity_ids=[light_entry.entity_id])
     assert entity_reg.async_get(light_entry.entity_id).name == "Ma Applique"  # type: ignore[union-attr]
+
+
+async def test_three_part_device_identifier_does_not_break_preview(hass: HomeAssistant) -> None:
+    """Devices with 3-part identifier tuples must not crash preview under 'all'."""
+    other_entry = MockConfigEntry(domain="custom_hub", title="Custom Hub")
+    other_entry.add_to_hass(hass)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Friendly Namer",
+        unique_id=DOMAIN,
+        data={
+            CONF_PROFILE: PROFILE_ALL,
+            CONF_NAMING_STYLE: STYLE_HUMAN_ONLY,
+            CONF_LANGUAGE: LANG_FR,
+            CONF_NAME_PREFIX: "",
+            CONF_DISABLE_UNUSED: False,
+            CONF_CUSTOM_RULES: "",
+        },
+    )
+    entry.add_to_hass(hass)
+
+    device_reg = dr.async_get(hass)
+    three_part_device = device_reg.async_get_or_create(
+        config_entry_id=other_entry.entry_id,
+        identifiers={("custom_hub", "sub_domain", "device_42")},  # type: ignore[arg-type]
+        name="Three Part Device",
+    )
+    z2m_three_part = device_reg.async_get_or_create(
+        config_entry_id=other_entry.entry_id,
+        identifiers={("zigbee2mqtt", "bridge", "0xdef")},  # type: ignore[arg-type]
+        name="Aqara Double",
+    )
+    entity_reg = er.async_get(hass)
+    entity_reg.async_get_or_create(
+        "sensor",
+        "custom_hub",
+        "tp_sensor",
+        suggested_object_id="three_part_sensor",
+        device_id=three_part_device.id,
+        original_name="Status",
+    )
+    z2m_switch = entity_reg.async_get_or_create(
+        "switch",
+        "custom_hub",
+        "z2m_tp_l1",
+        suggested_object_id="aqara_double_l1",
+        device_id=z2m_three_part.id,
+        original_name="l1",
+    )
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    preview = await entry.runtime_data.async_preview()
+    matched_ids = {item["entity_id"] for item in preview["items"]}
+    assert z2m_switch.entity_id in matched_ids

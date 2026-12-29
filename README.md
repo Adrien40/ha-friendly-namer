@@ -84,7 +84,7 @@ Selecting the right sensor in the Energy dashboard, automations, or Lovelace car
    - **Active profile**: `all` (recommended), `lixee_zlinky_tic`, `solaredge_modbus`, `zigbee2mqtt_generic`, or `custom_rules`.
    - **Naming style**: `descriptive_with_code`, `human_only`, or `compact_with_code`.
    - **Naming language**: French (`fr`) or English (`en`).
-   - **Disable unused registers**: When enabled, marks unused registers on a single-phase Base contract (`EASF02`–`EASF10`, `EASD01`–`EASD04`, `ERQ1`–`ERQ4`) for clean disabling during apply. Energy indexes are only flagged when they report exactly `0`; any non-zero, `unknown`, or `unavailable` index is kept to protect historical data.
+   - **Disable unused registers**: When enabled, marks unused registers on a single-phase Base contract for clean disabling during apply: tariff indexes (`EASF02`–`EASF10`, `EASD01`–`EASD04`) are only flagged when they report exactly `0` (any non-zero, `unknown`, or `unavailable` index is kept to protect historical data), while reactive energy registers (`ERQ1`–`ERQ4`, unbilled on residential contracts) are always flagged regardless of their value.
    - **Custom regex rules**: Optional newline-separated `pattern => replacement` rules (for example `^Temp (\d+)$ => Temperature Sensor \1`).
 
 All settings can be updated at any time via **Configure** (Options Flow) or **Reconfigure** without losing existing backups.
